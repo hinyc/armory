@@ -1,0 +1,18 @@
+{
+  "questions": [
+    {
+      "key": "example-session--Q-1",
+      "id": "Q-1",
+      "session": "예시 세션",
+      "project": "example",
+      "title": "예시 질문 제목",
+      "question": "예시 질문 본문입니다. 실제로 쓸 때는 이 레코드를 지우세요.",
+      "options": ["선택지 A", "선택지 B"],
+      "context": "짧은 배경",
+      "status": "대기",
+      "answer": "",
+      "createdAt": "2026-12-03T10:00:00+09:00",
+      "answeredAt": ""
+    }
+  ]
+}

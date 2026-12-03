@@ -2,7 +2,7 @@
 
 > 매니저가 작업이 끝날 때마다 바뀐 절만 고친다. 통째로 다시 쓰지 않는다. 끝난 내용은 최근 완료에 한 줄만 남긴다.
 
-갱신: 2026-11-23 12:00
+갱신: 2026-12-03 10:30
 
 ## 진행 중 (형식: `롤 · 작업 · 등급 · 시도 n/최대 · 남은 실패 기준 · 기준이 적힌 곳(계획·설계 문서 경로)`)
 
@@ -33,6 +33,7 @@
 - 없음
 
 ## 점검할 결정 (중·상 일에서 매니저가 정한 결정. 형식: 날짜 · 작업 · 결정 · 이유 · 되돌리는 법. 점검이 끝나면 지우고, 다시 쓸 때도 이어서 남긴다. 10KB를 넘겨도 옮기거나 자르지 않는다)
+- 2026-12-03 · question-board 추가 · template은 skill-author가 그대로 복사(범위 밖), 버전 올림 안 함 · 내용 변경 없는 복사라 롤 분리 불필요, 릴리즈는 요청 밖 · 되돌리는 법: skills/question-board 삭제와 README 표·절 제거
 - 2026-11-23 · 멈춘 일만 띠에 · 헤더 문구로 새/옛 보드 판별, 옛 줄은 헤더 바꾸기 전에 pm이 옮김, 배포 승인은 머지 관문 6번 줄에 함께(gateTotal 불변), 띠 ⏸ 줄 최대 3개 · 옛 보드 호환·띠 높이 제한·체크 수 고정 · DECISIONS 2026-11-23 항목대로 되돌림
 - 2026-11-20 · PLACES 자동 등록 · 확인된 위치 (b)는 근거 한 줄 필요, 다시 쓸지는 매니저/감독 판단, 기존 PLACES 머리말은 옛 문구 그대로인 줄만 upgrade가 교체 · 근거 없는 진술 등록 방지·기존 프로젝트 모순 방지 · 문서 문구와 places_head_swaps 되돌림
 
@@ -62,6 +63,7 @@
 - 없음
 
 ## 최근 완료 (STATUS.md 전체 10KB 이하, 넘치면 오래된 것부터 archive/로)
+- 2026-12-03 · skill-author · question-board 스킬을 개인 스킬(~/.claude/skills)에서 skills/question-board로 그대로 복사하고 README 표·절 추가, 등급 중(명령 판정), 시도 1/1, 에이전트 1개, validate 통과·원본과 diff 없음. 버전 올림·커밋 안 함, 개인 스킬 원본은 사용자 요청으로 삭제(복사본과 diff 없음 확인 뒤)
 - 2026-11-23 · release · v0.19.0 릴리즈(146c7db feat, d7f502b chore, 태그 v0.19.0, https://github.com/hinyc/armory/releases/tag/v0.19.0), 정형, validate 통과·test 171 pass, push는 매니저가 hinyc 전환 후 inyeol-hong 복귀. 이 저장소는 아직 템플릿 5(8 반영은 사용자 답 대기)
 - 2026-11-23 · mod-dev + skill-author · 감독 띠·보드 사람 확인 대기를 사용자 답 없어 멈춘 일만으로(⏸ 멈춘 일 ← 물은 것, 나중 승인은 머지 관문 6번 줄, 조건부 절차 보존, 옛 보드 옮기기), 등급 상, 시도 2/2(시도 1 기준 5 실패), 평가 ③ 6/6 통과 뒤 경미 지적 7건 고침, 에이전트 7개, validate 통과·test 171 pass, templateVersion 8
 - 2026-11-20 · release · v0.18.0 릴리즈(536d800 feat, f67939d chore, 태그 v0.18.0, https://github.com/hinyc/armory/releases/tag/v0.18.0), 정형, validate 통과·test 166 pass, push는 매니저가 hinyc 전환 후 inyeol-hong 복귀. 이 저장소는 아직 템플릿 5(7 반영은 사용자 답 대기)

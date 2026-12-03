@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>질문 보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 작업 세션이 사람에게 묻고 답을 받아 가는 업무 보드
+   IDEA 결재 서류함: 세션마다 칸이 나뉜 서류함, 대기 서류가 위, 처리된 서류가 아래
+   PICTURE 탭 아래 질문 카드 목록 자체가 화면의 주인공
+   COLOUR 알루미늄 바탕, 검정 글자, 오렌지 포인터(대기 표시), 처리됨은 회색
+   TYPE Geist + Noto Sans KR
+   LAYOUT 상단 제목·탭 한 줄, 아래 카드 한 열(최대 860px), 폰에서도 한 열 */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#ffffff,#1d1f22);--ink:light-dark(#111214,#eceef1);--mute:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d2d4d8,#30333a);--acc:#ff4f00;--accInk:light-dark(#c43c00,#ff7a3d);--ok:light-dark(#1f7a4d,#5fd39a);--soft:light-dark(#f3f4f5,#25282c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Geist,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px) 64px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 20px;margin-bottom:18px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:600}
+.sum{color:var(--mute);font-size:15px}
+.sum b{color:var(--accInk);font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:2px solid var(--ink);margin-bottom:16px;scrollbar-width:thin}
+.tab{flex:none;min-height:44px;padding:8px 14px;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--mute);font:inherit;font-size:15px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.tab:hover{background:var(--soft);color:var(--ink)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acc);color:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.badge.zero{background:transparent;color:inherit;opacity:.6;border:1px solid currentColor}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.bar .meta{color:var(--mute);font-size:14px}
+button.btn{min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+button.btn:hover{border-color:var(--ink)}
+button.btn:focus-visible,.tab:focus-visible,textarea:focus-visible,.opt input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.danger{color:var(--accInk)}
+button.btn:disabled{opacity:.5;cursor:default}
+.list{display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card.wait{border-left:4px solid var(--acc)}
+.card.done{opacity:.86}
+.top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.qid{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.title{font-weight:600;font-size:17px}
+.st{margin-left:auto;font-size:13px;white-space:nowrap;padding:2px 8px;border-radius:6px;border:1px solid currentColor}
+.st.wait{color:var(--accInk)}.st.done{color:var(--ok)}
+.q{margin:8px 0 0;white-space:pre-wrap}
+.ctx{margin:8px 0 0;color:var(--mute);font-size:14px;white-space:pre-wrap}
+.opts{display:grid;gap:6px;margin-top:12px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--ink);background:var(--soft)}
+.opt input{margin-top:5px;width:16px;height:16px;flex:none;accent-color:var(--acc)}
+textarea{width:100%;min-height:84px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;resize:vertical}
+.ans{margin-top:12px;padding:10px 12px;background:var(--soft);border-radius:8px;white-space:pre-wrap}
+.ans small{display:block;color:var(--mute);font-size:13px;margin-bottom:2px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;border:1px solid var(--accInk);border-radius:8px}
+.confirm span{flex:1 1 200px;font-size:14px}
+.foot{color:var(--mute);font-size:13px;margin-top:6px}
+.empty{padding:40px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.note{color:var(--accInk);font-size:14px;margin:0 0 12px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){.st{margin-left:0}.card{padding:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>질문 보드</h1>
+    <div class="sum" id="sum">불러오는 중…</div>
+  </header>
+  <div class="bar">
+    <span class="meta">파일: <span id="fileName">열지 않음</span></span>
+    <span class="acts" style="margin:0">
+      <button class="btn pri" id="open" type="button">JSON 파일 열기</button>
+      <button class="btn" id="reconnect" type="button" hidden>다시 연결</button>
+      <button class="btn" id="export" type="button">답 내보내기(JSON 복사)</button>
+    </span>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </div>
+  <p class="note" id="note" hidden></p>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="세션"></nav>
+  <div class="bar" id="bar" hidden>
+    <span class="meta" id="meta"></span>
+    <button class="btn" id="copyAll" type="button">이 탭 답변 전체 복사</button>
+  </div>
+  <section class="list" id="list"><div class="empty">질문을 불러오는 중입니다.</div></section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const OVERLAY_KEY = "question-board-local-answers";
+const POLL_MS = 4000;
+const WAIT = "대기", DONE = "답함";
+const STORE_KEY = "question-board-tab";
+const el = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+let rows = [], active = null, drafts = {}, confirming = null, renderLater = false, busy = {};
+
+try { active = localStorage.getItem(STORE_KEY); } catch (e) { active = null; }
+
+function toast(text) {
+  const t = el("toast"); t.textContent = text; t.classList.add("on");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("on"), 1800);
+}
+function fmt(iso) {
+  if (!iso) return "";
+  const d = new Date(iso); if (isNaN(d)) return String(iso);
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function sessions() {
+  const map = new Map();
+  for (const r of rows) {
+    const s = r.session || "세션 없음";
+    if (!map.has(s)) map.set(s, { name: s, wait: 0, total: 0, first: r.createdAt || "" });
+    const m = map.get(s); m.total++; if ((r.status || WAIT) === WAIT) m.wait++;
+    if ((r.createdAt || "") < m.first) m.first = r.createdAt || "";
+  }
+  return [...map.values()].sort((a, b) => (b.wait > 0) - (a.wait > 0) || a.first.localeCompare(b.first));
+}
+function sorted(list) {
+  return [...list].sort((a, b) => {
+    const da = (a.status || WAIT) !== WAIT, dbb = (b.status || WAIT) !== WAIT;
+    if (da !== dbb) return da ? 1 : -1;
+    if (da) return String(b.answeredAt || "").localeCompare(String(a.answeredAt || ""));
+    return String(a.createdAt || "").localeCompare(String(b.createdAt || "")) || String(a.id).localeCompare(String(b.id));
+  });
+}
+function copyLine(r) {
+  return `[${r.session}] ${r.id} ${r.title || ""}\n답: ${r.answer || "(미답)"}`;
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast("복사했습니다"); }
+  catch (e) { toast("복사가 막혔습니다. 텍스트를 직접 선택해 주세요"); }
+}
+
+function renderTabs(list) {
+  el("tabs").innerHTML = list.map(s =>
+    `<button class="tab" role="tab" type="button" data-s="${esc(s.name)}" aria-selected="${s.name === active}">${esc(s.name)}<span class="badge${s.wait ? "" : " zero"}">${s.wait}</span></button>`).join("");
+}
+function optionsHtml(r) {
+  if (!Array.isArray(r.options) || !r.options.length) return "";
+  const pick = drafts[r._doc]?.choice ?? r.choice ?? "";
+  return `<div class="opts" role="radiogroup">${r.options.map(o =>
+    `<label class="opt"><input type="radio" name="o-${esc(r._doc)}" value="${esc(o)}" ${String(o) === pick ? "checked" : ""} data-act="pick" data-d="${esc(r._doc)}"><span>${esc(o)}</span></label>`).join("")}</div>`;
+}
+function confirmHtml(r) {
+  if (!confirming || confirming.doc !== r._doc) return "";
+  const text = confirming.kind === "q" ? "이 질문을 보드에서 지웁니다. 되돌릴 수 없습니다." : "저장된 답을 지우고 대기로 되돌립니다.";
+  return `<div class="confirm"><span>${text}</span><button class="btn danger" type="button" data-act="yes" data-d="${esc(r._doc)}">지우기</button><button class="btn" type="button" data-act="no">취소</button></div>`;
+}
+function cardHtml(r) {
+  const done = (r.status || WAIT) !== WAIT;
+  const note = drafts[r._doc]?.note ?? r.note ?? "";
+  const editing = !done || drafts[r._doc]?.edit;
+  const b = busy[r._doc];
+  return `<article class="card ${done ? "done" : "wait"}">
+    <div class="top"><span class="qid">${esc(r.id)}</span><span class="title">${esc(r.title)}</span><span class="st ${done ? "done" : "wait"}">${esc(done ? r.status : WAIT)}</span></div>
+    ${r.question ? `<p class="q">${esc(r.question)}</p>` : ""}
+    ${r.context ? `<p class="ctx">배경: ${esc(r.context)}</p>` : ""}
+    ${done && !editing ? `<div class="ans"><small>답 · ${esc(fmt(r.answeredAt))}</small>${esc(r.answer)}</div>` : `${optionsHtml(r)}
+    <textarea id="t-${esc(r._doc)}" data-act="note" data-d="${esc(r._doc)}" placeholder="${r.options?.length ? "덧붙일 말 (선택)" : "답을 적어 주세요"}">${esc(note)}</textarea>`}
+    <div class="acts">
+      ${editing ? `<button class="btn pri" type="button" data-act="save" data-d="${esc(r._doc)}" ${b ? "disabled" : ""}>${b ? "저장 중…" : "답 저장"}</button>` : `<button class="btn" type="button" data-act="edit" data-d="${esc(r._doc)}">답 고치기</button>`}
+      <button class="btn" type="button" data-act="copy" data-d="${esc(r._doc)}" ${r.answer ? "" : "disabled"}>답변 복사</button>
+      ${done ? `<button class="btn danger" type="button" data-act="askA" data-d="${esc(r._doc)}">답 지우기</button>` : ""}
+      <button class="btn danger" type="button" data-act="askQ" data-d="${esc(r._doc)}">질문 삭제</button>
+    </div>
+    ${confirmHtml(r)}
+    <div class="foot">${esc(r.project || "")}${r.project ? " · " : ""}올림 ${esc(fmt(r.createdAt))}</div>
+  </article>`;
+}
+function render() {
+  const typing = document.activeElement?.tagName === "TEXTAREA";
+  if (typing) { renderLater = true; return; }
+  renderLater = false;
+  const list = sessions();
+  if (!list.find(s => s.name === active)) active = list[0]?.name ?? null;
+  renderTabs(list);
+  const waitAll = rows.filter(r => (r.status || WAIT) === WAIT).length;
+  el("sum").innerHTML = rows.length ? `대기 <b>${waitAll}</b> · 전체 ${rows.length}` : "질문 없음";
+  if (!active) { el("bar").hidden = true; el("list").innerHTML = `<div class="empty">아직 올라온 질문이 없습니다. 작업 세션이 질문을 올리면 여기에 탭이 생깁니다.</div>`; return; }
+  const mine = sorted(rows.filter(r => (r.session || "세션 없음") === active));
+  const w = mine.filter(r => (r.status || WAIT) === WAIT).length;
+  el("bar").hidden = false;
+  el("meta").textContent = `대기 ${w} · 처리 ${mine.length - w}`;
+  el("copyAll").disabled = !mine.some(r => r.answer);
+  el("list").innerHTML = mine.map(cardHtml).join("");
+}
+function find(doc) { return rows.find(r => r._doc === doc); }
+
+// 로컬 방식: questions.json이 원본. 파일 쓰기가 되면(File System Access API) 파일에 바로 저장,
+// 안 되면 답을 localStorage에 두고 "답 내보내기(JSON 복사)"로 넘긴다.
+const CAN_WRITE = typeof window.showOpenFilePicker === "function";
+let handle = null, fileRows = [], fileStamp = 0, overlay = loadOverlay();
+function loadOverlay() { try { return JSON.parse(localStorage.getItem(OVERLAY_KEY) || "{}"); } catch (e) { return {}; } }
+function saveOverlay() { try { localStorage.setItem(OVERLAY_KEY, JSON.stringify(overlay)); } catch (e) { toast("브라우저 저장소를 쓸 수 없습니다"); } }
+function keyOf(r) { return String(r.key || `${r.session || ""}::${r.id}`); }
+function parseFile(text) {
+  const json = JSON.parse(text);
+  const list = Array.isArray(json) ? json : json?.questions;
+  if (!Array.isArray(list)) throw new Error("questions 배열이 없습니다");
+  return list.filter(r => r && typeof r === "object");
+}
+function applyOverlay(list) {
+  return list.filter(r => !overlay[keyOf(r)]?.deleted).map(r => ({ ...r, ...(overlay[keyOf(r)] || {}) }));
+}
+function refresh() {
+  rows = applyOverlay(fileRows).map(r => ({ ...r, _doc: keyOf(r) }));
+  render();
+}
+function exportJson() {
+  const list = applyOverlay(fileRows).map(({ _doc, deleted, ...rest }) => rest);
+  return JSON.stringify({ questions: list }, null, 2);
+}
+async function readHandle() {
+  const file = await handle.getFile();
+  fileStamp = file.lastModified;
+  return parseFile(await file.text());
+}
+async function writeChange(doc, change) {
+  if (!handle) { overlay = { ...overlay, [doc]: { ...(overlay[doc] || {}), ...change } }; saveOverlay(); refresh(); return; }
+  const fresh = await readHandle();
+  const next = change.deleted ? fresh.filter(r => keyOf(r) !== doc) : fresh.map(r => keyOf(r) === doc ? { ...r, ...change } : r);
+  const writable = await handle.createWritable();
+  await writable.write(JSON.stringify({ questions: next }, null, 2) + "\n");
+  await writable.close();
+  fileRows = next; fileStamp = (await handle.getFile()).lastModified; refresh();
+}
+async function save(doc) {
+  const r = find(doc); if (!r) return;
+  const d = drafts[doc] || {};
+  const choice = d.choice ?? r.choice ?? "";
+  const note = (d.note ?? r.note ?? "").trim();
+  if (!choice && !note) { toast("선택지나 답을 입력해 주세요"); return; }
+  const answer = [choice, note].filter(Boolean).join(" / ");
+  busy[doc] = true; render();
+  try {
+    await writeChange(doc, { choice, note, answer, status: DONE, answeredAt: new Date().toISOString() });
+    delete drafts[doc]; toast(handle ? "파일에 저장했습니다" : "브라우저에 저장했습니다. 내보내기로 넘겨 주세요");
+  } catch (e) { toast("저장 실패: 파일 권한을 다시 연결해 주세요"); }
+  delete busy[doc]; render();
+}
+async function remove(doc, kind) {
+  try {
+    await writeChange(doc, kind === "q" ? { deleted: true } : { answer: "", choice: "", note: "", status: WAIT, answeredAt: "" });
+    toast(kind === "q" ? "질문을 지웠습니다" : "답을 지웠습니다");
+  } catch (e) { toast("지우지 못했습니다"); }
+  confirming = null; render();
+}
+function idb(mode, fn) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open("question-board", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("kv");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction("kv", mode); const req = fn(tx.objectStore("kv"));
+      tx.oncomplete = () => resolve(req?.result); tx.onerror = () => reject(tx.error);
+    };
+  });
+}
+function setStatus(text) { el("note").hidden = !text; el("note").textContent = text || ""; }
+async function useHandle(next) {
+  handle = next;
+  try { await idb("readwrite", store => store.put(next, "handle")); } catch (e) { /* 기억 실패는 무시 */ }
+  fileRows = await readHandle(); el("fileName").textContent = next.name; setStatus(""); refresh();
+}
+async function pickFile() {
+  if (!CAN_WRITE) { el("fileInput").click(); return; }
+  try {
+    const [picked] = await window.showOpenFilePicker({ types: [{ description: "질문 JSON", accept: { "application/json": [".json"] } }] });
+    if ((await picked.requestPermission({ mode: "readwrite" })) !== "granted") toast("쓰기 권한이 없어 저장할 수 없습니다");
+    await useHandle(picked);
+  } catch (e) { if (e?.name !== "AbortError") toast("파일을 열지 못했습니다: " + (e?.message || "")); }
+}
+el("open").addEventListener("click", pickFile);
+el("fileInput").addEventListener("change", async e => {
+  const file = e.target.files?.[0]; if (!file) return;
+  try {
+    fileRows = parseFile(await file.text()); el("fileName").textContent = file.name + " (읽기 전용)";
+    setStatus("이 브라우저는 파일에 직접 쓸 수 없습니다. 답은 브라우저에 저장되며 '답 내보내기'로 넘겨 주세요."); refresh();
+  } catch (err) { toast("JSON을 읽지 못했습니다: " + err.message); }
+  e.target.value = "";
+});
+el("reconnect").addEventListener("click", async () => {
+  if (!handle) return pickFile();
+  try { if ((await handle.requestPermission({ mode: "readwrite" })) === "granted") { el("reconnect").hidden = true; await useHandle(handle); } }
+  catch (e) { toast("다시 연결하지 못했습니다"); }
+});
+el("export").addEventListener("click", () => copy(exportJson()));
+
+el("tabs").addEventListener("click", e => {
+  const t = e.target.closest(".tab"); if (!t) return;
+  active = t.dataset.s; confirming = null;
+  try { localStorage.setItem(STORE_KEY, active); } catch (err) { /* 저장 불가 무시 */ }
+  render();
+});
+el("copyAll").addEventListener("click", () => {
+  const mine = sorted(rows.filter(r => (r.session || "세션 없음") === active)).filter(r => r.answer);
+  copy(mine.map(copyLine).join("\n\n"));
+});
+el("list").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b || b.tagName === "TEXTAREA") return;
+  const doc = b.dataset.d, act = b.dataset.act;
+  if (act === "pick") { drafts[doc] = { ...drafts[doc], choice: b.value }; return; }
+  if (act === "save") return void save(doc);
+  if (act === "copy") { const r = find(doc); if (r) copy(copyLine(r)); return; }
+  if (act === "edit") { drafts[doc] = { ...drafts[doc], edit: true }; render(); return; }
+  if (act === "askQ" || act === "askA") { confirming = { doc, kind: act === "askQ" ? "q" : "a" }; render(); return; }
+  if (act === "no") { confirming = null; render(); return; }
+  if (act === "yes" && confirming) remove(confirming.doc, confirming.kind);
+});
+el("list").addEventListener("input", e => {
+  const t = e.target; if (t.dataset.act !== "note") return;
+  drafts[t.dataset.d] = { ...drafts[t.dataset.d], note: t.value };
+});
+el("list").addEventListener("focusout", () => { setTimeout(() => { if (renderLater) render(); }, 0); });
+
+async function start() {
+  render();
+  setStatus("questions.json 파일을 열어 주세요.");
+  if (!CAN_WRITE || !window.indexedDB) return;
+  try {
+    const saved = await idb("readonly", store => store.get("handle"));
+    if (!saved) return;
+    handle = saved; el("fileName").textContent = saved.name;
+    if ((await saved.queryPermission({ mode: "readwrite" })) === "granted") { await useHandle(saved); return; }
+    el("reconnect").hidden = false; setStatus("지난번 파일 " + saved.name + "을 다시 연결해 주세요.");
+  } catch (e) { handle = null; }
+}
+setInterval(async () => {
+  if (!handle || document.hidden) return;
+  try { const file = await handle.getFile(); if (file.lastModified !== fileStamp) { fileRows = await readHandle(); refresh(); } }
+  catch (e) { /* 권한 만료 시 다음 클릭에서 다시 연결 */ }
+}, POLL_MS);
+start();
+}
+</script>
+</body>
+</html>
