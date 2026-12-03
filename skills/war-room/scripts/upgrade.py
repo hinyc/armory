@@ -12,6 +12,12 @@ places는 버전과 상관없이 장소 목록만 옮긴다: war-room/PLACES.md�
 합친 뒤 지우고, 감독 파일의 옛 경로 글자를 바꾼다 (감독 지정·이어받기 때. apply도 같은 일을 한다).
 옛 파일에 형식 밖 줄(`* ` 불릿, 이어지는 줄, 절 밖 메모)이 있으면 옛 파일을 지우지 않고 그 줄을 보이고 ✗로 끝난다
 (apply는 다른 반영은 그대로 한다).
+war-room/PLACES.md의 옛 머리말(첫 `## ` 앞의 `>` 줄과 `<!-- -->` 주석)이 모두 옛 템플릿 문구면 새 템플릿의 규칙 부분으로
+바꾸고, 사용자가 고친 줄이 섞여 있으면 바꾸지 않고 그 줄을 보인다. 데이터 줄은 그대로 두고 옛 `- 없음`만 `* 없음`으로 바꾼다.
+옛 형식 데이터 줄(위치 칸에 `키=`가 없거나 종류가 새 종류 이름이 아닌 줄)은 고치지 않고 "새 형식으로 고칠 줄"로 보인다
+(고치는 것은 매니저다. 종료 코드에 영향 없음).
+war-room/DECISIONS.md·commander/DECISIONS.md의 3행(머리말)이 옛 템플릿 문구와 글자 그대로 같으면 새 템플릿 3행으로 그 줄만 바꾼다.
+이미 새 문구면 그대로 두고, 다르면(사용자가 고침) 바꾸지 않고 "그대로 둠"으로 보이고, 파일이 없으면 건너뛴다. 결정 항목은 건드리지 않는다.
 종료 코드: 0 정상, 1 반영할 것 없음(버전 같음, places는 옮길 것 없음), 2 프로젝트가 더 새 버전,
 3 멈춤(미커밋 변경·형식 오류) 또는 검사 ✗(옛 장소 목록에 옮기지 못한 줄이 남음 등).
 """
@@ -48,6 +54,17 @@ def read(path):
 
 def write(path, text):
     with open(path, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
+def read_raw(path):
+    """줄 끝(\\r\\n)을 바꾸지 않고 읽는다. DECISIONS 머리말처럼 한 줄만 바꾸는 곳에서만 쓴다."""
+    with open(path, encoding='utf-8', newline='') as f:
+        return f.read()
+
+
+def write_raw(path, text):
+    with open(path, 'w', encoding='utf-8', newline='') as f:
         f.write(text)
 
 
@@ -142,28 +159,111 @@ OLD_PLACES_TEMPLATE = (
 )
 
 
-# 머리말 줄의 시작 낱말: 옛 줄과 새 템플릿 줄을 짝짓는다
-PLACES_HEAD_KEYS = ('> - 쓰기:', '> - 못 찾거나', '> - 낡은 위치')
+# 옛 판(`> ` 블록쿼트 머리말) war-room/PLACES.md 템플릿의 첫 문장과 형식 예시 주석. 줄 규칙 문구(`> - ...`)는
+# template-history/places.txt가 담는다 (build.py가 git 이력에서 모은다).
+OLD_PLACES_HEAD = (
+    '>',
+    '> 이 프로젝트에서 반복해 쓰는 위치(파일·폴더 경로, 깃 저장소·이슈, 지라 사이트·프로젝트 키·보드, 문서 URL, '
+    '자주 쓰는 명령)의 원본이다. "그 파일 옮겨", "그 깃 이슈 가져와", "지라 업데이트해"처럼 위치가 빠진 요청을 받으면 '
+    '요청 속 표현으로 이 파일을 grep해 걸린 줄만 읽고, 찾은 실제 위치를 위임 프롬프트·`[감독 지시]`에 넣는다. '
+    '작업 세션은 매니저가 찾고, 롤 에이전트도 일에 필요하면 grep해 읽는다. 감독 세션은 po가 찾는다 '
+    '(감독 세션 자신은 읽지 않는다).',
+    '<!-- 형식 예시 (가짜 값. 실제 줄은 아래 절에 적는다)',
+    '- 주문 API 명세(API 문서, 명세서) · 파일 · docs/api/order.md · 주문 API를 바꿀 때 기준 문서 · 2026-01-05',
+    '- 쇼핑몰 지라(지라, 티켓) · 지라 · example.atlassian.net, 프로젝트 키 SHOP, 보드 "SHOP 스프린트" · '
+    '작업 상태를 옮길 때 · 2026-01-05',
+    '-->',
+)
+PLACES_TITLES = ('# 장소 목록', '# 감독 장소 목록')
+# 새 형식 줄의 종류 이름 (PLACES.md `## 줄 형식`·`## 종류별 위치 규격`)
+PLACES_KINDS = ('파일', '폴더', '저장소', '이슈', 'PR', '지라', '지라티켓', '문서', '명령')
+PLACES_NONE = ('- 없음', '* 없음')
 
 
-def places_head_swaps(text):
-    """프로젝트 PLACES.md 머리말 줄 중 옛 템플릿 문구 그대로인 줄 → 새 템플릿 줄. [(옛 줄, 새 줄)].
-    옛 문구는 template-history/places.txt (build.py가 git 이력에서 모은다). 사용자가 고친 줄은 건드리지 않는다."""
-    hist_path = os.path.join(HISTORY, 'places.txt')
-    history = set(read(hist_path).split('\n')) if os.path.exists(hist_path) else set()
-    new = {k: l for k in PLACES_HEAD_KEYS for l in read(os.path.join(TEMPLATE, PLACES)).split('\n') if l.startswith(k)}
-    out = []
-    for line in text.split('\n'):
-        key = next((k for k in PLACES_HEAD_KEYS if line.startswith(k)), None)
-        if key and key in new and line.rstrip() != new[key] and line.rstrip() in history:
-            out.append((line.rstrip(), new[key]))
+def place_plain(lines):
+    """코드블록(```)과 `<!-- -->` 주석 밖의 줄: [(줄 번호, 줄)]."""
+    out, fence, comment = [], False, False
+    for i, line in enumerate(lines):
+        t = line.strip()
+        if comment:
+            comment = '-->' not in t
+            continue
+        if t.startswith('```'):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        if t.startswith('<!--'):
+            comment = '-->' not in t
+            continue
+        out.append((i, line))
     return out
 
 
+def place_scan(text):
+    """데이터 영역의 줄: [(줄 번호, 절 제목, 줄)]. 코드블록·주석 밖만 센다.
+    데이터 영역은 첫 `---` 줄 뒤(새 형식), `---`가 없으면 파일 처음부터(옛 형식). 절 제목은 `## `만 센다 (`### `는 아님)."""
+    plain = place_plain(text.split('\n'))
+    start = next((n + 1 for n, (_, l) in enumerate(plain) if l.rstrip() == '---'), 0)
+    out, sec = [], None
+    for i, line in plain[start:]:
+        if line.startswith('## '):
+            sec = line[3:].strip()
+        out.append((i, sec, line))
+    return out
+
+
+def places_old_head():
+    """옛 머리말 문구: 첫 문장·형식 예시 주석 상수 + 감독 옛 템플릿 + template-history/places.txt (앞뒤 공백 뺌)."""
+    hist_path = os.path.join(HISTORY, 'places.txt')
+    history = {l.strip() for l in read(hist_path).split('\n')} if os.path.exists(hist_path) else set()
+    return {l.strip() for l in OLD_PLACES_HEAD + OLD_PLACES_TEMPLATE} | history - {''}
+
+
+def places_rules():
+    """새 템플릿의 규칙 부분: `# 장소 목록` 제목 다음부터 첫 `---` 줄까지 (앞의 빈 줄 뺌)."""
+    lines = read(os.path.join(TEMPLATE, PLACES)).split('\n')
+    body = lines[1:lines.index('---') + 1]
+    while body and not body[0].strip():
+        body = body[1:]
+    return body
+
+
+def places_head_swaps(text):
+    """프로젝트 PLACES.md 옛 머리말 점검. 옛 머리말 = 첫 `## ` 절 앞의 `>` 줄과 `<!-- -->` 주석 블록 줄 전부.
+    새 형식(첫 절이 `## 운영 규칙`)이거나 옛 머리말 줄이 없으면 None.
+    아니면 {'swap': 전부 옛 템플릿 문구라 바꿀 수 있음, 'count': 옛 머리말 줄 수, 'custom': 옛 문구가 아닌 줄}.
+    옛 문구가 아닌 줄(사용자가 고친 줄·머리말 밖 메모)이 하나라도 있으면 swap이 False다."""
+    lines = text.split('\n')
+    first = next((i for i, l in enumerate(lines) if l.startswith('## ')), len(lines))
+    if first < len(lines) and lines[first][3:].strip() == '운영 규칙':
+        return None
+    old, head, comment = places_old_head(), [], False
+    for l in lines[:first]:
+        t = l.strip()
+        if comment or t.startswith('<!--') or t.startswith('>'):
+            head.append(t)
+            comment = (comment or t.startswith('<!--')) and '-->' not in t
+        elif t and not t.startswith('# '):
+            head.append(t)
+    if not head:
+        return None
+    custom = [t for t in head if t not in old]
+    return {'swap': not custom, 'count': len(head), 'custom': custom}
+
+
+def places_head_apply(text):
+    """옛 머리말(첫 `## ` 앞의 제목 밖 줄 전부)을 새 템플릿 규칙 부분으로 바꾼다. 데이터 절은 그대로."""
+    lines = text.split('\n')
+    first = next((i for i, l in enumerate(lines) if l.startswith('## ')), len(lines))
+    title = next((l for l in lines[:first] if l.startswith('# ') and l.strip() not in PLACES_TITLES[1:]), PLACES_TITLES[0])
+    return '\n'.join([title, ''] + places_rules() + [''] + lines[first:])
+
+
 def place_template_lines():
-    """템플릿 고정 문구: 현재 템플릿 PLACES.md와 예전 판 commander/PLACES.md의 줄 (앞뒤 공백 뺌)."""
+    """템플릿 고정 문구: 현재 템플릿 PLACES.md, 예전 판 템플릿(옛 머리말·감독 옛 템플릿)의 줄 (앞뒤 공백 뺌)."""
     lines = {l.strip() for l in read(os.path.join(TEMPLATE, PLACES)).split('\n')}
-    return lines | set(OLD_PLACES_TEMPLATE)
+    return lines | places_old_head() | set(PLACES_NONE)
 
 
 def place_stray(text):
@@ -177,15 +277,23 @@ def place_stray(text):
 
 
 def place_rows(text):
-    """장소 목록의 데이터 줄: [(절 제목, 줄)]. 주석과 `- 없음`은 뺀다."""
-    text = re.sub(r'<!--.*?-->', '', text, flags=re.S)
-    rows, sec = [], None
-    for line in text.split('\n'):
-        if line.startswith('## '):
-            sec = line[3:].strip()
-        elif sec and line.startswith('- ') and line.strip() != '- 없음':
-            rows.append((sec, line.rstrip()))
-    return rows
+    """장소 목록의 데이터 줄: [(절 제목, 줄)]. 데이터 영역(`place_scan`)의 `- ` 줄. `- 없음`은 뺀다.
+    코드블록 안의 형식 줄, 주석, 규칙 부분의 `* ` 설명은 세지 않는다."""
+    return [(sec, line.rstrip()) for _, sec, line in place_scan(text)
+            if sec and line.startswith('- ') and line.strip() not in PLACES_NONE]
+
+
+def place_none_old(text):
+    """데이터 절의 옛 `- 없음` 줄 번호 (새 형식은 `* 없음`)."""
+    return [i for i, sec, line in place_scan(text) if sec and line.strip() == '- 없음']
+
+
+def place_row_old(line):
+    """옛 형식 데이터 줄인가: 칸이 5개 아니거나, 종류가 새 종류 이름이 아니거나, 위치 칸에 `키=` 쌍이 없다."""
+    parts = [p.strip() for p in line[2:].split(' · ')]
+    if len(parts) < 5 or parts[1] not in PLACES_KINDS:
+        return True
+    return not re.search(r'(?:^|, )[A-Za-z가-힣]+=', parts[2])
 
 
 def place_key(line):
@@ -198,24 +306,45 @@ def place_date(line):
 
 
 def places_plan(wr):
-    """장소 목록 이전 계획. 파일을 쓰지 않는다."""
+    """장소 목록 이전 계획. 파일을 쓰지 않는다.
+    head: 옛 머리말 점검 결과(places_head_swaps) 또는 None, none: 데이터 절의 옛 `- 없음` 줄 수,
+    legacy: 옛 형식 데이터 줄 (고친 뒤 파일 기준. 자동 변환하지 않고 알린다)."""
     new, old = os.path.join(wr, PLACES), os.path.join(wr, OLD_PLACES)
     q = {'create': not os.path.exists(new), 'merge': os.path.exists(old), 'add': [], 'replace': [], 'keep': [],
-         'refs': [], 'stray': [], 'head': []}
+         'dup': [], 'refs': [], 'stray': [], 'head': None, 'none': 0, 'legacy': []}
+    base = read(new) if os.path.exists(new) else read(os.path.join(TEMPLATE, PLACES))
     if os.path.exists(new):
-        q['head'] = places_head_swaps(read(new))
+        q['head'] = places_head_swaps(base)
+        q['none'] = len(place_none_old(base))
+    final = {place_key(l): l for _, l in place_rows(base)}
+    order = [l for _, l in place_rows(base)]
     if q['merge']:
-        base = read(new) if os.path.exists(new) else read(os.path.join(TEMPLATE, PLACES))
-        have = {place_key(l): l for _, l in place_rows(base)}
+        have = dict(final)
         q['stray'] = place_stray(read(old))
         for sec, line in place_rows(read(old)):
             cur = have.get(place_key(line))
             if cur is None:
                 q['add'].append((sec, line))
-                have[place_key(line)] = line
             elif cur != line:
-                # 같은 부르는 말: 확인한 날이 더 늦은 줄을 남긴다. 같거나 모르면 war-room/PLACES.md 줄을 남긴다
-                (q['replace'] if place_date(line) > place_date(cur) else q['keep']).append((cur, line))
+                # 같은 부르는 말(한 대상은 한 줄): 확인한 날이 더 늦은 줄을 남긴다. 같거나 모르면 war-room/PLACES.md 줄을 남긴다
+                if place_date(line) <= place_date(cur):
+                    q['keep'].append((cur, line))
+                    continue
+                if any(c == cur for _, c in q['add']):
+                    # 옛 파일 안에서 같은 부르는 말이 두 번 나옴: 먼저 옮기려던 줄을 늦은 줄로 바꾼다
+                    q['add'] = [(sc, line if c == cur else c) for sc, c in q['add']]
+                    q['dup'].append(cur)
+                elif any(n == cur for _, n in q['replace']):
+                    q['replace'] = [(c, line if n == cur else n) for c, n in q['replace']]
+                    q['dup'].append(cur)
+                else:
+                    q['replace'].append((cur, line))
+            else:
+                continue
+            have[place_key(line)] = line
+        order = [l for _, l in place_rows(base)]
+        order = [dict(q['replace']).get(l, l) for l in order] + [l for _, l in q['add']]
+    q['legacy'] = [l for l in order if place_row_old(l)]
     for rel in PLACES_REFS:
         path = os.path.join(wr, rel)
         if os.path.exists(path) and 'commander/PLACES.md' in read(path):
@@ -223,27 +352,46 @@ def places_plan(wr):
     return q
 
 
+def places_work(q):
+    """스크립트가 고칠 것이 있는가 (알리기만 하는 머리말 사용자 줄·옛 형식 줄은 세지 않는다)."""
+    return bool(q['create'] or q['merge'] or q['refs'] or q['none'] or (q['head'] and q['head']['swap']))
+
+
 def places_report(q):
-    if not (q['create'] or q['merge'] or q['refs'] or q['head']):
+    if not places_work(q):
         print('PLACES.md: 그대로')
-        return
-    parts = ['새로 만듦'] if q['create'] else []
-    if q['head']:
-        parts.append(f"머리말 {len(q['head'])}줄 새 문구로")
-    if q['merge']:
-        parts.append(f"commander/PLACES.md에서 줄 {len(q['add'])}개 옮김, 같은 부르는 말 {len(q['replace'])}개 새 줄로 바꿈"
-                     f", {len(q['keep'])}개는 PLACES.md 줄 유지, "
-                     + (f"옮기지 못한 줄 {len(q['stray'])}개라 commander/PLACES.md 남김" if q['stray']
-                        else 'commander/PLACES.md 지움'))
-    if q['refs']:
-        parts.append('감독 파일의 옛 경로 글자 바꿈: ' + ', '.join(q['refs']))
-    print('PLACES.md: ' + '; '.join(parts))
+    else:
+        parts = ['새로 만듦'] if q['create'] else []
+        if q['head'] and q['head']['swap']:
+            parts.append(f"옛 머리말 {q['head']['count']}줄을 새 규칙 부분으로 바꿈")
+        if q['none']:
+            parts.append(f"데이터 절 `- 없음` {q['none']}줄을 `* 없음`으로")
+        if q['merge']:
+            parts.append(f"commander/PLACES.md에서 줄 {len(q['add'])}개 옮김, 같은 부르는 말 {len(q['replace'])}개 새 줄로 바꿈"
+                         f", {len(q['keep'])}개는 PLACES.md 줄 유지, 옛 파일 안 같은 부르는 말 {len(q['dup'])}개는 늦은 줄만 옮김, "
+                         + (f"옮기지 못한 줄 {len(q['stray'])}개라 commander/PLACES.md 남김" if q['stray']
+                            else 'commander/PLACES.md 지움'))
+        if q['refs']:
+            parts.append('감독 파일의 옛 경로 글자 바꿈: ' + ', '.join(q['refs']))
+        print('PLACES.md: ' + '; '.join(parts))
     for cur, line in q['replace']:
         print(f'  바꿈: {cur}  →  {line}')
     for cur, line in q['keep']:
         print(f'  버림 (확인한 날이 같거나 이르다): {line}  (남긴 줄: {cur})')
+    for line in q['dup']:
+        print(f'  버림 (옛 파일 안에서 같은 부르는 말의 더 늦은 줄이 있다): {line}')
     for line in q['stray']:
         print(f'  옮기지 못함 (형식 밖 줄. 손으로 war-room/PLACES.md에 옮긴 뒤 commander/PLACES.md를 지운다): {line}')
+    if q['head'] and q['head']['custom']:
+        print(f"  머리말을 바꾸지 않음 (옛 템플릿 문구가 아닌 줄 {len(q['head']['custom'])}개. 사용자가 고친 줄이면 "
+              '새 규칙 부분으로 직접 바꾼다):')
+        for line in q['head']['custom']:
+            print(f'    {line}')
+    if q['legacy']:
+        print(f"  새 형식으로 고칠 줄 {len(q['legacy'])}개 (자동 변환하지 않는다. 매니저가 사용자 확인값으로 "
+              '`PLACES.md` 줄 형식대로 고치고 모르는 필수 키는 `미확인`으로 적는다):')
+        for line in q['legacy']:
+            print(f'    {line}')
 
 
 def places_apply(wr, q):
@@ -252,11 +400,16 @@ def places_apply(wr, q):
     if q['create']:
         shutil.copyfile(os.path.join(TEMPLATE, PLACES), new)
     checks = []
-    if q['head']:
-        swap = dict(q['head'])
-        write(new, '\n'.join(swap.get(l.rstrip(), l) for l in read(new).split('\n')))
+    if q['head'] and q['head']['swap']:
+        write(new, places_head_apply(read(new)))
         left = places_head_swaps(read(new))
-        checks.append(('PLACES.md 머리말이 새 문구로 바뀜 (사용자가 고친 줄·데이터 줄은 그대로)', not left))
+        checks.append(('PLACES.md 옛 머리말이 새 규칙 부분으로 바뀜 (데이터 절은 그대로)', not left))
+    if q['none']:
+        lines = read(new).split('\n')
+        for i in place_none_old(read(new)):
+            lines[i] = '* 없음'
+        write(new, '\n'.join(lines))
+        checks.append(('PLACES.md 데이터 절의 `- 없음`이 `* 없음`으로 바뀜', not place_none_old(read(new))))
     if q['merge']:
         text = read(new)
         swap = dict(q['replace'])
@@ -268,17 +421,19 @@ def places_apply(wr, q):
                 text = text.rstrip('\n') + f'\n\n## {sec}\n\n{line}\n'
                 continue
             end = next((i for i in range(head + 1, len(lines)) if lines[i].startswith('## ')), len(lines))
-            body = [i for i in range(head + 1, end) if lines[i].startswith('- ')]
-            if len(body) == 1 and lines[body[0]].strip() == '- 없음':
-                lines[body[0]] = line
-            elif body:
-                lines.insert(body[-1] + 1, line)
+            rows = [i for i in range(head + 1, end) if lines[i].startswith('- ') and lines[i].strip() not in PLACES_NONE]
+            holder = [i for i in range(head + 1, end) if lines[i].strip() in PLACES_NONE]
+            if not rows and holder:
+                lines[holder[0]] = line
+            elif rows:
+                lines.insert(rows[-1] + 1, line)
             else:
                 lines.insert(head + 1, '\n' + line)
             text = '\n'.join(lines)
         write(new, text)
         merged = {l for _, l in place_rows(read(new))}
-        lost = [l for _, l in place_rows(read(old)) if l not in merged and l not in {n for _, n in q['keep']}]
+        dropped = {n for _, n in q['keep']} | set(q['dup'])
+        lost = [l for _, l in place_rows(read(old)) if l not in merged and l not in dropped]
         checks.append(('commander/PLACES.md 줄이 PLACES.md에 다 있음 (버린 줄 제외)', not lost))
         stray = place_stray(read(old))
         if stray:
@@ -290,6 +445,71 @@ def places_apply(wr, q):
         path = os.path.join(wr, rel)
         write(path, read(path).replace('war-room/commander/PLACES.md', 'war-room/PLACES.md')
               .replace('commander/PLACES.md', 'war-room/PLACES.md'))
+    return checks
+
+
+DECISIONS = 'DECISIONS.md'
+DECISIONS_HEAD_LINE = 2  # 3행 (0부터 센다)
+# DECISIONS.md 3행(머리말) 옛 템플릿 문구 (템플릿 8판까지). 새 문구는 실행 때 현재 템플릿에서 읽는다.
+# (프로젝트 war-room 기준 경로, 옛 3행, 새 템플릿 파일)
+DECISIONS_HEADS = (
+    (DECISIONS,
+     '> 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. 새 항목은 위에 추가한다. '
+     '지난 항목은 고치지 않고, 바뀌면 새 항목으로 뒤집는다.',
+     os.path.join(TEMPLATE, DECISIONS)),
+    (os.path.join('commander', DECISIONS),
+     '> 감독 쪽 결정(사용자 결정, 위임받은 권한, 감독이 정한 되돌릴 수 있는 결정과 결정 ID)의 원본이다. '
+     '감독 롤 pm(`commander/roles/pm.md`)만 쓴다. 새 항목은 위에 추가한다. '
+     '지난 항목은 고치지 않고, 바뀌면 "YYYY-MM-DD 결정을 뒤집음"이라고 새 항목을 쓴다. '
+     '점검이 남은 결정은 `war-room/COMMAND.md` `## 점검할 결정`에는 `결정 ID · 제목 · 대상 지시 ID` 한 줄만 건다 (원문은 이 파일). '
+     '작업 세션 매니저의 `war-room/DECISIONS.md`와 다른 파일이다. 크기 정리는 `war-room-commander` 스킬 6절.',
+     os.path.join(COMMANDER_TEMPLATE, DECISIONS)),
+)
+
+
+def decisions_plan(wr):
+    """DECISIONS 머리말(3행) 점검. 파일을 쓰지 않는다. [(경로, 상태, 새 3행)].
+    상태: 'swap' 옛 문구와 글자 그대로 같아 바꿈, 'new' 이미 새 문구, 'custom' 그 밖(사용자가 고침), None 파일 없음."""
+    out = []
+    for rel, old, tpath in DECISIONS_HEADS:
+        path = os.path.join(wr, rel)
+        new = read(tpath).split('\n')[DECISIONS_HEAD_LINE]
+        if not os.path.exists(path):
+            out.append((rel, None, new))
+            continue
+        lines = read_raw(path).split('\n')
+        # 줄 끝의 \r은 내용이 아니다 (CRLF 파일도 같은 3행으로 본다)
+        cur = lines[DECISIONS_HEAD_LINE].rstrip('\r') if len(lines) > DECISIONS_HEAD_LINE else None
+        out.append((rel, 'new' if cur == new else 'swap' if cur == old else 'custom', new))
+    return out
+
+
+def decisions_report(items):
+    for rel, state, _ in items:
+        if state is None:
+            print(f'{rel}: 없음, 건너뜀')
+        elif state == 'swap':
+            print(f'{rel}: 머리말 3행을 새 템플릿 문구로 바꿈 (다른 줄은 그대로)')
+        elif state == 'new':
+            print(f'{rel}: 머리말 그대로 (이미 새 문구)')
+        else:
+            print(f'{rel}: 머리말 그대로 둠 (옛 템플릿 문구와 달라 사용자가 고친 것으로 봄. 새 문구로 바꾸려면 직접 바꾼다)')
+
+
+def decisions_apply(wr, items):
+    """옛 문구인 파일의 3행만 새 문구로 바꾼다. (이름, 통과) 검사를 돌려준다."""
+    checks = []
+    for rel, state, new in items:
+        if state != 'swap':
+            continue
+        path = os.path.join(wr, rel)
+        lines = read_raw(path).split('\n')
+        eol = '\r' if lines[DECISIONS_HEAD_LINE].endswith('\r') else ''  # 그 줄의 줄 끝을 유지한다
+        write_raw(path, '\n'.join(lines[:DECISIONS_HEAD_LINE] + [new + eol] + lines[DECISIONS_HEAD_LINE + 1:]))
+        after = read_raw(path).split('\n')
+        rest = lambda ls: ls[:DECISIONS_HEAD_LINE] + ls[DECISIONS_HEAD_LINE + 1:]
+        checks.append((f'{rel} 머리말 3행만 바뀜 (다른 줄은 그대로)',
+                       after[DECISIONS_HEAD_LINE] == new + eol and rest(after) == rest(lines)))
     return checks
 
 
@@ -380,6 +600,7 @@ def plan(wr):
     p['gitignore_add'] = not (os.path.exists(gi) and 'war-room/.eval/' in read(gi))
     p['root'] = root
     p['places'] = places_plan(wr)
+    p['decisions'] = decisions_plan(wr)
     return p
 
 
@@ -407,6 +628,7 @@ def report(p):
           + (', 머리말 설명 갱신' if p['status_header'] else ''))
     print('.gitignore: ' + ('war-room/.eval/ 추가' if p['gitignore_add'] else '그대로'))
     places_report(p['places'])
+    decisions_report(p['decisions'])
     if p['moves']:
         print('옮길 사용자 문장 (--drop 번호로 뺄 수 있음):')
         for i, (role, s) in enumerate(p['moves'], 1):
@@ -523,6 +745,7 @@ def apply(wr, p, drop):
         write(gi, old + ('' if old.endswith('\n') or not old else '\n') + 'war-room/.eval/\n')
 
     checks += places_apply(wr, p['places'])
+    checks += decisions_apply(wr, p['decisions'])
 
     print(f"반영함: 템플릿 {p['pv']} → {p['tv']}, 사용자 문장 {len(keep)}줄 옮김, {len(p['moves']) - len(keep)}줄 버림")
     for name, ok in checks:
@@ -538,7 +761,7 @@ def places_only(wr):
         return 3
     q = places_plan(wr)
     places_report(q)
-    if not (q['create'] or q['merge'] or q['refs'] or q['head']):
+    if not places_work(q):
         return 1
     backup = tempfile.mkdtemp(prefix='war-room-places-')
     for rel in (PLACES, OLD_PLACES) + PLACES_REFS:
