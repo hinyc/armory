@@ -43,6 +43,7 @@
 description: 감독(총지휘). 여러 작업 세션에 지시하고 보고를 확인하고 지휘 보드(war-room/COMMAND.md)를 관리한다. 배정 대상이 아니다
 description: 감독(총지휘). 여러 작업 세션에 지시하고 보고를 확인한다. 일은 감독 롤(po·pm·tpm)에 맡기고 자신은 배분·사용자 대화·위임만 한다. 배정 대상이 아니다
 name: commander
+| `armory:evaluator` | 교차 판정 때 (`multi-session.md` 5절) | 없음 |
 | `armory:evaluator` | 교차 판정 때 (`multi-session.md` 5절) | 자기 진행 파일만 |
 | `pm` | 지시를 보냄, `[작업 보고]`가 옴, 감독이 결정함, 감독 쪽 교훈이 생김, 새 세션이 생김, 턴을 마침, 지정·이어받기 때 보드 맞추기, 사용자가 교훈 반영을 승인함 | `COMMAND.md`, `commander/DECISIONS.md`, `commander/LESSONS.md`. 승인된 교훈 반영 때만 이 파일 `# 프로젝트별 규칙` 절과 `commander/roles/*.md` |
 | `pm` | 지시를 보냄, `[작업 보고]`가 옴, 감독이 결정함, 감독 쪽 교훈이 생김, 새 세션이 생김, 턴을 마침, 지정·이어받기 때 보드 맞추기, 사용자가 교훈 반영을 승인함, 사용자가 위치를 확인함 | `COMMAND.md`, `commander/DECISIONS.md`, `commander/LESSONS.md`, `commander/PLACES.md`. 승인된 교훈 반영 때만 이 파일 `# 프로젝트별 규칙` 절과 `commander/roles/*.md` |

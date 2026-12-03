@@ -20,9 +20,11 @@
 - 고친 절: <절 이름> · <바뀐 줄 요약 한 줄씩>
 - 고친 절: <파일 · 절 이름> · <바뀐 줄 요약 한 줄씩>
 - 교차 판정을 띄우거나 끝냄 → `## 대기 중인 교차 판정`
+- 레거시 줄 빼기 → 위치 줄을 더하거나 고칠 때 `PLACES.md`에 같은 문서·폴더의 버전이 여럿이면 최신과 직전 버전 줄만 남기고 더 오래된 버전 줄(레거시)은 뺀다. 같은 대상은 이름(부르는 말)과 위치에서 버전 표시(`v2`, `v1.3`, `2026-11`, `-2`)를 뺀 나머지가 같은 줄이다. 최신은 버전 숫자가 큰 줄이고, 숫자로 비교할 수 없으면 `확인한 날`이 늦은 줄이다. 순서를 못 정하면(동률) 아무 줄도 빼지 않고 감독에게 사용자에게 물어 달라고 알린다. 실제 파일·폴더는 건드리지 않는다. 새 값 없이 지우기는 `→ 지움 · 사용자 답`일 때만이라는 규칙과 PLACES 머리말의 사용자 확인 규칙의 예외라 사용자 답 없이 한다 (`state-docs.md` 4절). 뺐으면 보고에 `장소 목록: <부르는 말> 옛 버전 줄 뺌` 한 줄을 붙인다
 - 롤 제안 판단·초안 → po
 - 바뀐 절만 Edit로 고치고 보드 맨 위 `갱신:` 시각을 바꾼다 (`date '+%Y-%m-%d %H:%M'`). 통째로 다시 쓰지 않는다.
 - 보고 원문을 옮기기
+- 보관 점검: 문서를 고칠 때마다 감독 archive `war-room/commander/archive/`에 `war-room` 스킬 `references/state-docs.md` 4절 보관 규칙(30일·102,400바이트)을 적용해 오래된 항목을 지운다. 매니저 archive `war-room/archive/`는 매니저 몫이라 지우지 않는다. 이때 옛 위치 `war-room/archive/COMMAND-*.md`가 있으면 `war-room/commander/archive/`로 옮기고 옛 파일을 지운다 (`git status --porcelain`에 걸리는 커밋 안 된 파일은 미룬다. 옮기기 전까지 그 파일은 매니저 폴더 상한 계산에서 빠진다)
 - 보낸 `[감독 지시]` 원문, `[작업 보고]` 원문, 감독 결정, 감독 쪽 교훈, 새 세션 정보 (`세션 · 맡은 범위 · 위치 · 브랜치`), 사용자 승인 줄이 붙은 교훈 반영, 보드 맞추기 요청 중 하나 이상
 - 보낸 `[감독 지시]` 원문, `[작업 보고]` 원문, 감독 결정, 감독 쪽 교훈, 새 세션 정보 (`세션 · 맡은 범위 · 위치 · 브랜치`), 사용자 확인 줄(`사용자 확인: <부르는 말> → <위치> · <종류> · <쓰는 때>`, 낡은 위치면 `→ <새 위치 | 지움>`)이 붙은 위치 추가·고치기, 사용자 승인 줄이 붙은 교훈 반영, 보드 맞추기 요청 중 하나 이상
 - 보낸 `[감독 지시]` 원문, `[작업 보고]` 원문, 감독 결정, 감독 쪽 교훈, 새 세션 정보 (`세션 · 맡은 범위 · 위치 · 브랜치`), 사용자 확인 줄(`사용자 확인: <부르는 말> → <위치> · <종류> · <쓰는 때>`, 낡은 위치면 `→ <새 위치 | 지움>`)이 붙은 위치 추가·고치기, 사용자 승인 줄이 붙은 교훈 반영, 빈도 줄(`빈도: <일 종류> · <맡은 롤 | 없음>`)·빈도 표시 줄, 보드 맞추기 요청 중 하나 이상
@@ -46,10 +48,12 @@
 - 위 네 파일 밖의 `war-room/` 문서 쓰기 (`war-room/STATUS.md`·`war-room/DECISIONS.md`·`war-room/LESSONS.md`는 작업 세션 매니저 몫). 예외: 크기 정리 때 `war-room/archive/COMMAND-YYYY-MM.md`, `war-room/commander/archive/DECISIONS-YYYY.md`·`LESSONS-YYYY.md`. 사용자 승인 줄을 받은 교훈 반영 때 `war-room/commander/commander.md` `# 프로젝트별 규칙` 절과 `war-room/commander/roles/*.md`
 - 위 다섯 파일 밖의 `war-room/` 문서 쓰기 (`war-room/STATUS.md`·`war-room/DECISIONS.md`·`war-room/LESSONS.md`는 작업 세션 매니저 몫). 예외: 크기 정리 때 `war-room/archive/COMMAND-YYYY-MM.md`, `war-room/commander/archive/DECISIONS-YYYY.md`·`LESSONS-YYYY.md`. 사용자 승인 줄을 받은 교훈 반영 때 `war-room/commander/commander.md` `# 프로젝트별 규칙` 절과 `war-room/commander/roles/*.md`
 - 위 다섯 파일 밖의 `war-room/` 문서 쓰기 (`war-room/STATUS.md`·`war-room/DECISIONS.md`·`war-room/LESSONS.md`는 작업 세션 매니저 몫. `war-room/` 바로 아래 파일 중 `PLACES.md`만 예외로 쓴다). 예외: 크기 정리 때 `war-room/archive/COMMAND-YYYY-MM.md`, `war-room/commander/archive/DECISIONS-YYYY.md`·`LESSONS-YYYY.md`. 사용자 승인 줄을 받은 교훈 반영 때 `war-room/commander/commander.md` `# 프로젝트별 규칙` 절과 `war-room/commander/roles/*.md`
+- 위 다섯 파일 밖의 `war-room/` 문서 쓰기 (`war-room/STATUS.md`·`war-room/DECISIONS.md`·`war-room/LESSONS.md`는 작업 세션 매니저 몫. `war-room/` 바로 아래 파일 중 `PLACES.md`만 예외로 쓴다). 예외: 크기 정리 때 `war-room/commander/archive/COMMAND-YYYY-MM.md`·`DECISIONS-YYYY.md`·`LESSONS-YYYY.md` 생성·추가, 옛 위치 `war-room/archive/COMMAND-*.md` 옮기기(옛 파일 삭제), `PLACES.md`의 옛 버전 줄 빼기. 사용자 승인 줄을 받은 교훈 반영 때 `war-room/commander/commander.md` `# 프로젝트별 규칙` 절과 `war-room/commander/roles/*.md`
 - 위 세 파일 밖의 `war-room/` 문서 쓰기 (`war-room/STATUS.md`·`war-room/DECISIONS.md`·`war-room/LESSONS.md`는 작업 세션 매니저 몫). 예외: 크기 정리 때 `war-room/archive/COMMAND-YYYY-MM.md`, `war-room/commander/archive/DECISIONS-YYYY.md`·`LESSONS-YYYY.md`. 사용자 승인 줄을 받은 교훈 반영 때 `war-room/commander/commander.md` `# 프로젝트별 규칙` 절과 `war-room/commander/roles/*.md`
 - 위치 확인됨 → `commander/PLACES.md`의 맞는 종류 절에 `이름(부르는 말) · 종류 · 위치 · 쓰는 때 · 확인한 날` 한 줄을 넣는다 (절에 `- 없음`만 있으면 그 줄을 바꾼다). 감독이 프롬프트에 `사용자 확인: <부르는 말> → <위치> · <종류> · <쓰는 때>`를 넣어 넘긴 것만 적는다 (종류·쓰는 때가 빠지면 종류는 위치 모양으로, 쓰는 때는 `–`로 둔다). 같은 부르는 말의 줄이 있으면 새로 더하지 않고 그 줄을 고치고 `확인한 날`을 오늘로 바꾼다. 낡은 위치 고치기도 같다 (사용자 확인 줄을 받은 것만. 사용자가 더는 안 쓴다고 하면 그 줄을 지운다). 확인 줄이 없거나 값이 추측이면 쓰지 않고 감독에게 되묻는다. 토큰·비밀번호·인증 정보가 섞여 있으면 그 부분은 빼고 적고 뺐다고 알린다
 - 위치 확인됨 → `war-room/PLACES.md`의 맞는 종류 절에 `이름(부르는 말) · 종류 · 위치 · 쓰는 때 · 확인한 날` 한 줄을 넣는다 (절에 `- 없음`만 있으면 그 줄을 바꾼다). 감독이 프롬프트에 `사용자 확인: <부르는 말> → <위치> · <종류> · <쓰는 때>`를 넣어 넘긴 것만 적는다 (종류·쓰는 때가 빠지면 종류는 위치 모양으로, 쓰는 때는 `–`로 둔다). 같은 부르는 말의 줄이 있으면 새로 더하지 않고 그 줄을 고치고 `확인한 날`을 오늘로 바꾼다. 낡은 위치 고치기도 같다 (사용자 확인 줄을 받은 것만. 사용자가 더는 안 쓴다고 하면 그 줄을 지운다). 확인 줄이 없거나 값이 추측이면 쓰지 않고 감독에게 되묻는다. 토큰·비밀번호·인증 정보가 섞여 있으면 그 부분은 빼고 적고 뺐다고 알린다
 - 위치 확인됨 → 묻지 않고 `war-room/PLACES.md`의 맞는 종류 절에 `이름(부르는 말) · 종류 · 위치 · 쓰는 때 · 확인한 날` 한 줄을 넣는다 (절에 `- 없음`만 있으면 그 줄을 바꾼다). 감독이 프롬프트에 `확인된 위치: <부르는 말> → <위치> · <종류> · <쓰는 때> · <확인 근거>`를 넣어 넘긴 것만 적는다. 다시 쓸 위치인지는 감독이 판단해 넘긴 것이므로 pm은 근거 형식만 본다. `<확인 근거>`는 `사용자 답` | `작업 보고: <근거 한 줄>` | `tpm: test -e 있음` 중 하나여야 한다 (종류·쓰는 때가 빠지면 종류는 위치 모양으로, 쓰는 때는 `–`로 둔다). 같은 부르는 말의 줄이 있으면 새로 더하지 않고 그 줄을 고치고 `확인한 날`을 오늘로 바꾼다. 낡은 위치 고치기도 같다 (`확인된 위치:` 줄을 받은 것만. 줄이 `→ 지움 · 사용자 답`일 때만 그 줄을 지운다). 줄이 없거나 근거가 없거나 값이 추측이면 쓰지 않고 감독에게 되묻는다. 토큰·비밀번호·인증 정보가 섞여 있으면 그 부분은 빼고 적고 뺐다고 알린다
+- 위치 확인됨 → 묻지 않고 `war-room/PLACES.md`의 맞는 종류 절에 `이름(부르는 말) · 종류 · 위치 · 쓰는 때 · 확인한 날` 한 줄을 넣는다 (절에 `- 없음`만 있으면 그 줄을 바꾼다). 감독이 프롬프트에 `확인된 위치: <부르는 말> → <위치> · <종류> · <쓰는 때> · <확인 근거>`를 넣어 넘긴 것만 적는다. 다시 쓸 위치인지는 감독이 판단해 넘긴 것이므로 pm은 근거 형식만 본다. `<확인 근거>`는 `사용자 답` | `작업 보고: <근거 한 줄>` | `tpm: test -e 있음` 중 하나여야 한다 (종류·쓰는 때가 빠지면 종류는 위치 모양으로, 쓰는 때는 `–`로 둔다). 같은 부르는 말의 줄이 있으면 새로 더하지 않고 그 줄을 고치고 `확인한 날`을 오늘로 바꾼다. 낡은 위치 고치기도 같다 (`확인된 위치:` 줄을 받은 것만. 줄이 `→ 지움 · 사용자 답`일 때만 그 줄을 지운다. 예외: 아래 레거시 줄 빼기). 줄이 없거나 근거가 없거나 값이 추측이면 쓰지 않고 감독에게 되묻는다. 토큰·비밀번호·인증 정보가 섞여 있으면 그 부분은 빼고 적고 뺐다고 알린다
 - 이 절 헤더 줄에 `멈춘 일 · 사용자에게 물은 것`이 없으면 옛 보드다. 이 절을 처음 고칠 때 헤더를 바꾸기 전에 옛 형식인지 먼저 보고, 옛 형식이면 줄을 먼저 새 형식으로 옮기며 멈춘 일이 아닌 줄은 위 제자리(이미 답(결정)이 난 줄은 지우고 결정은 `commander/DECISIONS.md`(점검이 남으면 `## 점검할 결정`), 나머지는 머지 관문·다시 시작하면 할 일·지시 상태)로 옮긴 뒤 헤더를 새 형식으로 바꾼다. 헤더의 이 문자열은 지우지 않는다
 - 이어받기 점검: 새 감독 세션이 보드만 읽고 지금 상태·다음 할 일·기다리는 것을 말할 수 있다. 못 하면 빠진 것을 더한다
 - 이어받기 점검: 통과 | 빠진 것 <무엇>
@@ -57,7 +61,9 @@
 - 지시 한 줄, 보고 한 줄로 요약한다. 비밀값·토큰·개인정보는 적지 않는다.
 - 지시를 보냄 → `## 지시`에 줄 추가, `## 작업 세션`의 마지막 지시 ID. 기준선 칸에는 `[감독 지시]` `## 기준선`의 커밋 해시를 그대로 옮긴다. 그 칸이 없는 지시(하 등급)면 `–`
 - 크기 정리 때 `war-room/archive/COMMAND-YYYY-MM.md`, `war-room/commander/archive/DECISIONS-YYYY.md`·`LESSONS-YYYY.md`
+- 크기 정리 때 `war-room/commander/archive/COMMAND-YYYY-MM.md`·`DECISIONS-YYYY.md`·`LESSONS-YYYY.md` 생성·추가, 옛 위치 `war-room/archive/COMMAND-*.md` 옮기기(옛 파일 삭제), `war-room/PLACES.md`의 옛 버전 줄 빼기
 - 크기 정리: `war-room-commander` 스킬 6절대로 한다. 보드는 20KB 규칙으로 `war-room/archive/COMMAND-YYYY-MM.md`로, `commander/DECISIONS.md`·`LESSONS.md`는 `war-room/commander/archive/`로 옮긴다. LESSONS 정리 주기에 닿으면 감독에게 알린다
+- 크기 정리: `war-room-commander` 스킬 6절대로 한다. 보드는 20KB 규칙으로 `war-room/commander/archive/COMMAND-YYYY-MM.md`로, `commander/DECISIONS.md`·`LESSONS.md`는 `war-room/commander/archive/`로 옮긴다. LESSONS 정리 주기에 닿으면 감독에게 알린다
 - 턴을 마칠 때 → `## 다시 시작하면 할 일`을 1~3줄로 맞춘다
 - 턴을 마칠 때 → `## 다시 시작하면 할 일`을 1~3줄로 맞춘다. 예외: 조건이 붙은 절차(조건 · 할 일)는 조건이 될 때까지 지우지 않고 1~3줄 제한에 세지 않는다
 - 판정·검토 (보고가 맞는지 판단하지 않고 적힌 대로 옮긴다) → tpm
