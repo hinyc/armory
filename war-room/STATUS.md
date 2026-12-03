@@ -17,13 +17,11 @@
   - 문구: check 출력 "머리말 3행을 새 템플릿 문구로 바꿈" → "바꿀 것", 빈 파일·3줄 미만도 "사용자가 고친 것으로 봄"으로 나옴, upgrade.md에 CRLF 줄 끝 유지 미기재
   - template-dev scope에 skills/war-room/scripts/ 가 없음 (이번엔 요청이 지정)
 - 장소 목록 규칙 교체(2026-12-03, 커밋 안 됨) 후속:
-  - 커밋 뒤 `python3 skills/war-room/template-history/build.py` 실행 (places.txt가 옛 머리말 블록 전체를 모으게 됨. pm·po·tpm·commander 템플릿 문장도 바뀜)
   - 사용자 확인 ⚠: state-docs.md 4절·pm.md 28행에 같은 대상·최신 판단·동률 규칙이 PLACES.md 밖에 중복(원본에 없음, 2026-12-03 결정에서 이어옴) — 유지할지 요점만 남길지
   - 사용자 확인 ⚠: tpm.md 19행이 `경로=`를 감독 체크아웃 루트 기준 `test -e`로 확인해 `저장소=` 붙은 줄을 낡은 위치로 오판할 수 있음(commander.md 55행 자동 삭제로 이어질 여지) — `저장소=` 줄 제외 검토
   - 사용자 확인 ⚠: delegation.md 55행 롤 보고 문구가 낡은 줄도 "사용자 확인받아 적는다"로 읽혀 9행(도구 확인 시 지우고 알림)과 모호
-- evaluator 중간 점검 재정의·eval-band 삭제·감독 중간 점검 축소(2026-12-03, 커밋 안 됨) 후속:
-  - 사용자 결정 대기: 이 저장소 war-room/에 템플릿 반영(지금 5 → 9). 커밋 뒤 `python3 skills/war-room/scripts/upgrade.py check war-room` → `apply war-room`. 반영하면 war-room/roles/evaluator.md의 옛 "평가 띠·.eval" 문장도 바뀐다
-  - 커밋 뒤 `python3 skills/war-room/template-history/build.py` 실행
+- evaluator 중간 점검 재정의·eval-band 삭제·감독 중간 점검 축소(2026-12-03, v0.20.0 릴리즈됨, 이 저장소 템플릿 9 반영됨) 후속:
+  - 사용자 결정 대기: war-room/roles/evaluator.md `# 프로젝트별 규칙`의 "히스토리 grep 검색어"·"수치는 일에 따라 고른다" 두 줄이 중간 점검(히스토리 조사·수치 측정 안 함)과 부딪힘. 지울지
   - upgrade.py·upgrade.md 40줄의 `.gitignore`에 `war-room/.eval/` 추가 줄 정리(해는 없음)
   - hooks/war-room-guard/find.ts `isEvaluatorOn`은 eval-band 삭제로 쓰는 곳이 없음(mod-dev 정리 후보)
   - tpm이 명령 검사 때 테스트까지 다시 돌릴지(지금은 grep·diff·git 조회와 보고된 명령 결과 대조만, tpm은 쓰기 권한 없음)
