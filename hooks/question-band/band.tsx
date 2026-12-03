@@ -51,8 +51,8 @@ const isOnlyBand = (row: AbovePromptRow): boolean =>
 
 /**
  * 다른 플러그인이 비어 있지 않은 행을 그렸으면 우리(self) 띠 행을 뺀 새 목록을, 아니면 받은 목록 그대로.
- * 평가 띠가 같은 플러그인 행에 우리 띠를 감싸 그렸다면(맨 바깥이 우리 Box가 아님) 행 하나를 통째로 빼면
- * 평가 띠까지 사라지므로 그대로 둔다.
+ * 감독 띠가 같은 플러그인 행에 우리 띠를 감싸 그렸다면(맨 바깥이 우리 Box가 아님) 행 하나를 통째로 빼면
+ * 감독 띠까지 사라지므로 그대로 둔다.
  */
 export function yieldRows(self: string, rows: readonly AbovePromptRow[]): readonly AbovePromptRow[] {
   const othersDrew = rows.some(row => row.plugin !== self && !isBlank(row.tree))
