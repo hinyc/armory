@@ -57,7 +57,7 @@ export async function findEnabledWarRoom($: EngineInterface): Promise<WarRoom | 
   return found !== undefined && isEnabledConfig(found.configText) ? { dir: found.dir, configText: found.configText } : undefined
 }
 
-/** 평가 롤이 꺼져 있지 않은지. config를 읽지 못하면 켜짐으로 본다(isEnabledConfig와 같은 기준). */
+/** 중간 점검(evaluator) 롤이 꺼져 있지 않은지. config를 읽지 못하면 켜짐으로 본다(isEnabledConfig와 같은 기준). */
 export function isEvaluatorOn(configText: string): boolean {
   try {
     const roles = (JSON.parse(configText) as { roles?: unknown } | null)?.roles
