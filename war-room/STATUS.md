@@ -1,38 +1,68 @@
 # 현재 상황
 
-> 매니저가 작업이 끝날 때마다 바뀐 절만 고친다. 통째로 다시 쓰지 않는다. 끝난 내용은 최근 완료에 한 줄만 남긴다.
+> 지금 상태만 적는다 (진행도·문제·막힌 이유·하고 있는 일). 끝난 일은 지우고 기록은 git log와 archive에 맡긴다. 매니저가 작업이 끝날 때마다 바뀐 절만 고친다. 통째로 다시 쓰지 않는다.
 
-갱신: 2026-12-03 10:30
+갱신: 2026-12-03
 
 ## 진행 중 (형식: `롤 · 작업 · 등급 · 시도 n/최대 · 남은 실패 기준 · 기준이 적힌 곳(계획·설계 문서 경로)`)
 
 - 없음
 
+
 ## 다음 할 일
+
+- DECISIONS 머리말 자동 교체(2026-12-03, 커밋 안 됨) 후속 (경미):
+  - test_upgrade.py는 `claude plugin test .`에 안 들어간다. 실행법 `python3 -m unittest skills/war-room/scripts/test_upgrade.py`를 README나 upgrade.md에 적을지 결정
+  - 같은 templateVersion이면 check가 옛 머리말을 알리지 않음 (apply는 동작)
+  - 문구: check 출력 "머리말 3행을 새 템플릿 문구로 바꿈" → "바꿀 것", 빈 파일·3줄 미만도 "사용자가 고친 것으로 봄"으로 나옴, upgrade.md에 CRLF 줄 끝 유지 미기재
+  - template-dev scope에 skills/war-room/scripts/ 가 없음 (이번엔 요청이 지정)
+- 장소 목록 규칙 교체(2026-12-03, 커밋 안 됨) 후속:
+  - 커밋 뒤 `python3 skills/war-room/template-history/build.py` 실행 (places.txt가 옛 머리말 블록 전체를 모으게 됨. pm·po·tpm·commander 템플릿 문장도 바뀜)
+  - 사용자 확인 ⚠: state-docs.md 4절·pm.md 28행에 같은 대상·최신 판단·동률 규칙이 PLACES.md 밖에 중복(원본에 없음, 2026-12-03 결정에서 이어옴) — 유지할지 요점만 남길지
+  - 사용자 확인 ⚠: tpm.md 19행이 `경로=`를 감독 체크아웃 루트 기준 `test -e`로 확인해 `저장소=` 붙은 줄을 낡은 위치로 오판할 수 있음(commander.md 55행 자동 삭제로 이어질 여지) — `저장소=` 줄 제외 검토
+  - 사용자 확인 ⚠: delegation.md 55행 롤 보고 문구가 낡은 줄도 "사용자 확인받아 적는다"로 읽혀 9행(도구 확인 시 지우고 알림)과 모호
+- evaluator 중간 점검 재정의·eval-band 삭제·감독 중간 점검 축소(2026-12-03, 커밋 안 됨) 후속:
+  - 사용자 결정 대기: 이 저장소 war-room/에 템플릿 반영(지금 5 → 9). 커밋 뒤 `python3 skills/war-room/scripts/upgrade.py check war-room` → `apply war-room`. 반영하면 war-room/roles/evaluator.md의 옛 "평가 띠·.eval" 문장도 바뀐다
+  - 커밋 뒤 `python3 skills/war-room/template-history/build.py` 실행
+  - upgrade.py·upgrade.md 40줄의 `.gitignore`에 `war-room/.eval/` 추가 줄 정리(해는 없음)
+  - hooks/war-room-guard/find.ts `isEvaluatorOn`은 eval-band 삭제로 쓰는 곳이 없음(mod-dev 정리 후보)
+  - tpm이 명령 검사 때 테스트까지 다시 돌릴지(지금은 grep·diff·git 조회와 보고된 명령 결과 대조만, tpm은 쓰기 권한 없음)
+  - 감독 쪽 "한 일에 1번" 썼다는 보드 표시 형식 없음(매니저는 STATUS `· 중간 점검 씀`)
+  - 릴리즈 뒤 실사용 확인: 중·상 보고에 `테스트:` 줄이 오는지, evaluator가 a~d 때만 한 일에 1번 뜨는지, 감독이 공유 약속·통합 검증을 tpm 명령 검사로 하는지
+- 경미(STATUS 현재 상태만 평가): verify.md 5절 정형 릴리즈에 성공 뒤 "릴리즈 진행" 줄을 지운다는 문장 없음(1절 규칙으로 포괄되나 한 줄 있으면 좋음), upgrade.md 옛 최근 완료 옮기기 보고에 "30일 지난 항목은 보관 점검에서 지워진다" 알림 없음
+- 경미(archive 분리 평가): README.md 146줄(다른 세션 변경) 진행 기록 경로가 `war-room/archive/`라 `war-room/commander/archive/`로 맞춰야 함, pm.md frontmatter scope에 `war-room/commander/archive/*` 없음, PLACES 같은 부르는 말이면 고친다는 규칙과 위치만 버전이 다른 줄을 직전으로 남기는 규칙이 겹침(덮어쓸지 남길지 한 문장), 버전 숫자 비교 예시(`v1.3` < `v1.10`) 없음
+- 경미(archive 보관 규칙 평가): COMMAND archive의 `## <날짜> 새 감독 전 진행 기록` 단락이 항목 정의(`- YYYY-MM-DD ·` 줄)에 안 맞아 기한으로 안 지워짐, state-docs 41줄 "정리할 때만 고친다"가 옮기기와 겹쳐 느슨함, LESSONS 정리 제안(5개·14일)이 이유 때문에 남긴 항목에도 걸림, role-split 53·101줄·template LESSONS 3줄이 무조건 archive로 옮긴다고 읽힘
+
+- 감독 템플릿 버전: template/commander/{commander.md,roles/pm.md}가 templateVersion 없이 바뀜(다른 세션 변경). 그 세션 작업이 끝나면 templateVersion 올릴지 확인
 
 - 사람 확인(담당 없는 일·감독 알림, v0.16.0 릴리즈됨): 플러그인을 0.16.0으로 업데이트한 뒤 실제 감독 세션 첫 입력에 `→ 감독: <작업 세션|작업 에이전트|po|pm|tpm>에 넘깁니다` 줄이 나오는지, 작업 세션에서 롤 없는 하 등급 일이 sonnet 임시 작업 에이전트로 가는지 확인. 남은 구조적 한계: reminder가 입력마다 대화 기록에 쌓임(매 입력 알림 구조상 그대로 둠), guardText는 war-room 절대 경로를 포함해 경로가 길면 1,900바이트를 넘을 수 있음(이 저장소 약 1,883)
 
-- 사람 확인(감독 띠·세션 ID): `claude --plugin-dir .`로 감독 지정 → 띠 표시(eval-band와 함께) → `$.session.id()`와 echo 값 일치 → /clear·resume·compact 뒤 id 변화 → 감독 넘겨 B → B 이어받기 → 해제까지 실제로 돌려보기
+- 사람 확인(감독 띠·세션 ID): `claude --plugin-dir .`로 감독 지정 → 띠 표시 → `$.session.id()`와 echo 값 일치 → /clear·resume·compact 뒤 id 변화 → 감독 넘겨 B → B 이어받기 → 해제까지 실제로 돌려보기
 - 경미(감독 띠·세션 ID 평가): /clear한 같은 세션이 이어받기하면 이전 담당 종료를 또 묻는다. 해제 뒤 이미 보낸 감독 지침이 대화에 남는다. commander 켜진 프로젝트는 배정마다 echo 확인. 넘김 이력 줄에 요청자 칸이 없고 `이어받기 대기`에 넘긴 시각 칸이 없다(1절 표는 알리라고 함). "함께 감독 금지"는 이유 문장(3절 1단계)뿐
 
 - 경미(PLACES 이전): upgrade.py가 PLACES.md의 HTML 주석을 세지 않아, 단독 `<!-- 메모 -->`·주석 처리한 데이터 줄·줄 끝 주석이 ✗ 없이 사라짐(문서와는 일치). 주석에 내용이 있으면 stray로 볼지 결정
 
 - war-room-commander(감독 지정) 실사용 시험: 지정 → 세션 재시작 → "감독 이어받기" → 해제까지 돌려 보드만으로 이어지는지 확인. 감독 전용 롤 po·pm·tpm이 감독 대신 분석·기록·검토를 하는지, 감독이 하 등급도 직접 하지 않는지도 함께 확인 (validate 통과, test 101 통과). 경미: pm.md에 보드 맞추기 때 빠진 자리 두 절을 템플릿 그대로 넣는 예외가 없음(SKILL.md 2절에만), pm.md scope 인라인 주석은 다른 롤 관례와 다름
 - 실제 프로젝트에서 매니저 토큰이 15만 근처에서 압축되는지, 압축 뒤 바닥(이 환경 약 6~7만)과 응답당 평균 컨텍스트 재기
-- 사용자 확인: 기준 검토 도구 호출을 `maxTurns`로 강제하는 별도 에이전트(criteria-reviewer)를 만들지 여부. 기준 검토를 armory:evaluator haiku 한 번으로 정한 2026-11-13 결정을 바꾸게 돼 이번엔 만들지 않았고, maxTurns 지원도 공식 문서로 확인하지 못함
 - 다른 프로젝트(Conceptpowers 등)는 플러그인 업데이트 뒤 "war-room 업데이트"로 템플릿 판 4를 반영해야 `maxAttempts` 3 → 1이 이전된다. 그 세션에서 에이전트 수·매니저 컨텍스트 크기(2026-11-18 세션은 9개·40만 토큰·64분)가 줄었는지 확인
 - 재구성 뒤 실제 프로젝트에서 등급별 읽는 양과 에이전트 수 확인 (중 명령 판정, 정형 릴리즈가 문서대로 도는지)
-- 평가가 남긴 다듬을 문구: verify.md 5절의 스냅숏 문구(중 명령 판정에는 없음), 정형 릴리즈 기준선을 재는 때, 신호 3 예외 근거를 STATUS에 남기는 규칙이 grade.md에만 있음. SKILL.md·verify.md·verify-high.md는 크기 여유가 20바이트 안팎
 - question-band 테스트 "다른 mod가 띠를 그리고 있으면 양보한다"가 2026-11-13 플러그인 업데이트 뒤 실패 (설치된 다른 mod 영향으로 보임, 원인 미확인, 2026-11-18에도 같은 실패 1건). mod-dev에 맡길 후보
-- 이번에 뺀 기능 한계 5개: screen-spec npm·yarn 지원, eval-band 작을수록 나쁜 수치, maxAttempts 표시, 폴링 비용, status-dashboard index.html(452줄, 롤 기준 400) IIFE 분리
-- v0.7.0 배포 뒤 다른 프로젝트에서 시험: 검증 신호 5개로 등급을 정하는지, 상 등급에서 기준 검토 haiku 1 + 평가 ③(sonnet) 1만 뜨는지. v0.6.0 항목도 같이 시험: 기준 초안을 묻지 않고 `정한 것:`으로 알리는지, 중·상 일에서 STATUS `점검할 결정`이 쌓이고 평가 ③의 `결정 점검`으로 지워지는지
-- ccs-front에서 v0.5.0 검증: 플러그인 올린 뒤 하·중·상 일을 하나씩 시켜 등급 판정·에이전트 수·"평가 롤 추가" 제안 1회를 확인 (설계 문서 "릴리즈 뒤 검증" 절). 결과는 이 STATUS 최근 완료에 한 줄
+- 이번에 뺀 기능 한계 4개: screen-spec npm·yarn 지원, maxAttempts 표시, 폴링 비용, status-dashboard index.html(452줄, 롤 기준 400) IIFE 분리
+- ccs-front에서 v0.5.0 검증: 플러그인 올린 뒤 하·중·상 일을 하나씩 시켜 등급 판정·에이전트 수·"평가 롤 추가" 제안 1회를 확인 (설계 문서 "릴리즈 뒤 검증" 절). 결과는 사용자 보고로
 
 ## 막힌 것
 
 - 없음
 
-## 점검할 결정 (중·상 일에서 매니저가 정한 결정. 형식: 날짜 · 작업 · 결정 · 이유 · 되돌리는 법. 점검이 끝나면 지우고, 다시 쓸 때도 이어서 남긴다. 10KB를 넘겨도 옮기거나 자르지 않는다)
+## 점검할 결정 (중·상 일에서 매니저가 정한 결정. 형식: 날짜 · 작업 · 결정 · 이유 · 되돌리는 법. 점검이 끝나면 지우고, 다시 쓸 때도 이어서 남긴다)
+- 2026-12-03 · 장소 목록 규칙 교체 · 템플릿 규칙 부분 원본 그대로·데이터 절 `* 없음`, upgrade는 옛 머리말만 교체하고 옛 형식 데이터 줄은 알림만, templateVersion 안 올림, 보고 줄 `추가|고침|지움(이유)`, places.txt 그대로 두고 build.py만 수정, 형식만 고친 옛 줄은 확인한 날 유지, 템플릿·스크립트도 skill-author가 맡음 · 사용자 요청·자동 변환은 값을 추측하게 됨 · 되돌리는 법: DECISIONS 2026-12-03 "장소 목록 PLACES.md는 war-room/에 두고 사용자 템플릿…" 항목의 근거 파일들
+- 2026-12-03 · 감독 중간 점검 축소 · 공유 약속 일치·통합 검증 대조는 tpm 명령 검사(grep·diff·git 조회, 테스트 재실행 안 함), 보안·권한·머지 관문은 실행 전 사람 승인, 감독 evaluator도 (a)~(d)·한 일(지시 ID의 이슈 키·작업 이름)에 1번, 작업 세션이 이미 썼으면 사용자에게 물음, 보드 절 이름 `## 대기 중인 교차 판정`은 commander-band가 읽어 유지 · 사용자 "맞춰 줄여" · 되돌리는 법: multi-session.md 5·7절, tpm.md, commander.md 표
+- 2026-12-03 · eval-band 삭제 · types/index.d.ts eval 타입·evalBands도 함께 삭제, question-band yieldRows 로직은 감독 띠 때문에 유지 · eval-band 전용 코드 · 되돌리는 법: git에서 hooks/eval-band 복원
+- 2026-12-03 · evaluator 중간 점검 · 띄우는 때 (a) 기능 점검 실패로 재시도할 때 (b) 보고에 모호했던 것·범위 밖 수정 (c) 여러 단계 일의 절반쯤 또는 같은 일을 롤에 2번 이상 맡겼는데 안 끝남 (d) 사용자 요청, 한 일에 최대 1번(STATUS 진행 중 줄 끝 `· 중간 점검 씀`), 다시 걸리면 사용자에게 물음, 상은 사람 승인만, 테스트 유무는 보고 `테스트:` 줄 + 명령으로 매니저가 확인, 판단이 필요한 기준은 매니저가 혼자 통과시키지 않고 사용자 확인, upgrade 문장 충돌도 사용자 확인 · 사용자 "뭐가 잘 안 되고 오래 걸릴 때 중간 체크" · 되돌리는 법: verify.md 2·3절, SKILL.md 등급 표
+- 2026-12-03 · 감독 목표 필수 · 이력 줄 끝 순서 `목표·위임 확인함 → 진행 기록 보관|비움 → 옛 목표 보관`, 빈 자리 보관 제목 `<날짜> 지정 전 진행 기록`, "그대로"로 다시 쓴 옛 목표도 보관, 템플릿·단계 번호 그대로 · 순서 하나로 정해야 이어받기 검사가 맞음 · SKILL.md 2절 7단계·새로 만들기 7단계 문장 되돌림
+- 2026-12-03 · archive 분리·PLACES 버전 정리 · 감독 archive는 war-room/commander/archive(pm)·매니저는 war-room/archive, 폴더마다 102,400바이트, 옛 COMMAND 파일은 pm이 보관 점검 때 옮기고 그 전까지 매니저 상한에서 뺌, PLACES는 이름·위치에서 버전 표시를 뺀 나머지가 같으면 같은 대상·최신은 버전 숫자→확인한 날·동률이면 물음, 레거시 줄 빼기는 위치 줄을 더하거나 고칠 때(skill-author), 옮길 때 같은 이름 파일은 이어 붙임(skill-author), evaluator 정의 2곳 archive grep은 매니저가 직접 뺌 · 사용자 요청 정합성 · 되돌리는 법: DECISIONS 2026-12-03 "archive는 감독·매니저 폴더를 나눠…" 항목
+- 2026-12-03 · 감독 지정 후속 · 사람 확인 대기·점검할 결정·머지 관문 메모를 "늘 유지"에서 진행 기록으로 옮겨 새로 만들기 때 함께 보관하고 비움(2단계·7단계 알림에 보여 줌), 이미 담당인 세션의 지정·이어받기 요청은 알리고 끝냄 · 옛 지시 ID를 가리켜 지시가 보관되면 참조가 끊김, 새 감독 보드엔 새 기록만이라는 사용자 원칙 · 되돌리는 법: 세 항목을 SKILL.md 새로 만들기 6단계 유지 목록으로 되돌림
+- 2026-12-03 · 감독 지정 묻기·이어받기/새로 만들기 · 넘김 때 확인했으면 이력 줄 끝 `· 목표·위임 확인함`으로 이어받기 때 다시 묻지 않음, 담당 아닌 세션의 지정은 `이어받기 대기`면 대상만 바꾸고 `맡음`이면 담당 세션에서 넘기라고 안내, 머지 관문 칸은 새로 만들기 때 늘 `[ ]`(후속에서 바뀜), 템플릿 안 바꿈(templateVersion 유지), 설치 방식은 둘 다/둘 다 아님이면 한 번 묻고 답 없으면 제안 · 같은 질문 반복 방지·담당만 넘긴다는 기존 규칙 유지·다른 프로젝트 반영 부담 없음 · 되돌리는 법: DECISIONS 2026-12-03 "감독 지정은 목표·위임을 묻고…" 항목대로
 - 2026-12-03 · question-board 추가 · template은 skill-author가 그대로 복사(범위 밖), 버전 올림 안 함 · 내용 변경 없는 복사라 롤 분리 불필요, 릴리즈는 요청 밖 · 되돌리는 법: skills/question-board 삭제와 README 표·절 제거
 - 2026-11-23 · 멈춘 일만 띠에 · 헤더 문구로 새/옛 보드 판별, 옛 줄은 헤더 바꾸기 전에 pm이 옮김, 배포 승인은 머지 관문 6번 줄에 함께(gateTotal 불변), 띠 ⏸ 줄 최대 3개 · 옛 보드 호환·띠 높이 제한·체크 수 고정 · DECISIONS 2026-11-23 항목대로 되돌림
 - 2026-11-20 · PLACES 자동 등록 · 확인된 위치 (b)는 근거 한 줄 필요, 다시 쓸지는 매니저/감독 판단, 기존 PLACES 머리말은 옛 문구 그대로인 줄만 upgrade가 교체 · 근거 없는 진술 등록 방지·기존 프로젝트 모순 방지 · 문서 문구와 places_head_swaps 되돌림
@@ -62,16 +92,3 @@
 
 - 없음
 
-## 최근 완료 (STATUS.md 전체 10KB 이하, 넘치면 오래된 것부터 archive/로)
-- 2026-12-03 · skill-author · question-board 스킬을 개인 스킬(~/.claude/skills)에서 skills/question-board로 그대로 복사하고 README 표·절 추가, 등급 중(명령 판정), 시도 1/1, 에이전트 1개, validate 통과·원본과 diff 없음. 버전 올림·커밋 안 함, 개인 스킬 원본은 사용자 요청으로 삭제(복사본과 diff 없음 확인 뒤)
-- 2026-11-23 · release · v0.19.0 릴리즈(146c7db feat, d7f502b chore, 태그 v0.19.0, https://github.com/hinyc/armory/releases/tag/v0.19.0), 정형, validate 통과·test 171 pass, push는 매니저가 hinyc 전환 후 inyeol-hong 복귀. 이 저장소는 아직 템플릿 5(8 반영은 사용자 답 대기)
-- 2026-11-23 · mod-dev + skill-author · 감독 띠·보드 사람 확인 대기를 사용자 답 없어 멈춘 일만으로(⏸ 멈춘 일 ← 물은 것, 나중 승인은 머지 관문 6번 줄, 조건부 절차 보존, 옛 보드 옮기기), 등급 상, 시도 2/2(시도 1 기준 5 실패), 평가 ③ 6/6 통과 뒤 경미 지적 7건 고침, 에이전트 7개, validate 통과·test 171 pass, templateVersion 8
-- 2026-11-20 · release · v0.18.0 릴리즈(536d800 feat, f67939d chore, 태그 v0.18.0, https://github.com/hinyc/armory/releases/tag/v0.18.0), 정형, validate 통과·test 166 pass, push는 매니저가 hinyc 전환 후 inyeol-hong 복귀. 이 저장소는 아직 템플릿 5(7 반영은 사용자 답 대기)
-- 2026-11-20 · mod-dev + skill-author · 감독이 답 기다리는 질문을 보드 사람 확인 대기에 적고 감독 띠에 `? <무엇>` 줄(최대 3개)로 표시, templateVersion 7, 등급 상, 기준 검토 9건 반영, 평가 ③ 6/6 통과·경미 4건 고침, 에이전트 5개, validate 통과·test 166 pass
-- 2026-11-20 · release · v0.17.0 릴리즈(0d0ddd7 feat, f59ee92 chore, 태그 v0.17.0, https://github.com/hinyc/armory/releases/tag/v0.17.0), 정형, validate 통과·test 156 pass, push는 매니저가 hinyc 전환 후 inyeol-hong 복귀. 이 저장소는 아직 템플릿 5(6 반영은 사용자 답 대기)
-- 2026-11-20 · skill-author + 작업 에이전트 · PLACES.md 묻지 않고 확인된 위치 자동 등록(매니저/pm 판단, 근거 한 줄, upgrade 머리말 교체), 등급 상, 기준 검토 반영 6건, 평가 ③ 6/6 통과·경미 2건 고침, 에이전트 5개, validate 통과·test 156 pass
-- 2026-11-20 · skill-author · 감독 세션 /clear 주의 문구(SKILL.md 3절·README·delegation.md), 코드 그대로, 등급 중, 검증 통과(경미 3건 다듬음), 에이전트 3개(+조사 1 중단), validate 통과·test 156 pass. 이어서 감독은 /clear 대신 자동 compact로 바꿈(사용자 확인), commander.md에 mod /clear 권유보다 먼저라는 우선순위 문장, README 감독 예외 구절, mod 문구는 그대로, 에이전트 +2(검증 1·skill-author 1), test 156 pass
-- 2026-11-20 · 작업 에이전트+skill-author · 감독 템플릿(commander.md·po·pm·tpm)을 war-room 템플릿 반영에 포함, templateVersion 6, 감독 model 보존·머리말 버림 표시, 등급 상, 시도 1번(+경미 수정 2차), 기준 검토 막힘 3건 반영, 평가 ③ 통과(9/9), 검증 2회 통과, 에이전트 9개(조사 1·기준 검토 1·skill-author 1·작업 3·평가 1·검증 2), test 156 pass·validate 통과. 커밋 전, 이 저장소는 아직 템플릿 5(6 반영 남음). 같은 날 이 저장소 템플릿 4 → 5 반영(config만)
-- 2026-11-20 · release · v0.16.0 릴리즈(정형): 버전 0.16.0(5989710), 태그 v0.16.0·GitHub 릴리즈 https://github.com/hinyc/armory/releases/tag/v0.16.0, test 156 pass·validate 통과, 에이전트 1개, push는 gh 활성 계정 hinyc로 전환해 함(inyeol-hong은 403)
-- 2026-11-20 · mod-dev · 감독 경미 2건 개선: commanderText에 작업 세션·sonnet 작업 에이전트·po·pm·tpm, 절대 경로 제거(실경로에서 410 → 398바이트), 해제 뒤 같은 세션 재지정 때 전체 지침 다시 보냄(표시 지우기), 등급 상, 시도 1번, 기준 검토 고칠 것 9개 반영, 평가 ③ 통과(7/7, 경미 2: ifVersion 경합 테스트 없음·옛 보드도 지움(의도)), 에이전트 3개, test 156 pass·validate 통과
-- 2026-11-20 · skill-author+mod-dev · 담당 롤 없는 일은 하 등급도 sonnet 임시 작업 에이전트(동시 4개)에, 감독은 작업 세션 없을 때만 임시 작업 에이전트, 감독 첫 입력에 지침+알림, guardText 약 1,853/1,900·reminder 193, 등급 상, 시도 1번, 기준 검토 고칠 것 9개 반영, 평가 ③ 통과(12/12, 경미 2), 에이전트 4개, test 144 pass·validate 통과, 실제 세션 미확인 (앞서 같은 날 감독 알림 1차: reminder 도입·guardText 감독 우선 구절, 평가 ③ 12/12)

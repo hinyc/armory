@@ -48,5 +48,5 @@ model: sonnet
 - 전체 테스트: `claude plugin test .` (mod를 고친 일), 매번 `claude plugin validate .`
 - 공개 레포다. 바뀐 파일과 새 파일에 회사·다른 프로젝트 고유 용어, 개인 계정·이메일이 없는지 grep으로 본다. 새 파일은 `git diff`에 안 잡히므로 따로 본다.
 - 스킬 문서: `wc -l skills/*/SKILL.md` 250 이하, SKILL.md가 가리키는 경로가 실제로 있는지
-- 히스토리: `war-room/DECISIONS.md`와 `war-room/archive/`를 grep할 때 계정 전환 순서, 문서 갱신 순서, hooks.json 진입점 하나도 검색어에 넣는다
+- 히스토리: `war-room/DECISIONS.md`와 `war-room/LESSONS.md`를 grep할 때 계정 전환 순서, 문서 갱신 순서, hooks.json 진입점 하나도 검색어에 넣는다
 - 수치는 일에 따라 고른다. mod는 테스트 수와 통과 수, 스킬은 SKILL.md 줄 수를 기본으로 잰다
