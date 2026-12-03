@@ -21,7 +21,6 @@
   - 사용자 확인 ⚠: tpm.md 19행이 `경로=`를 감독 체크아웃 루트 기준 `test -e`로 확인해 `저장소=` 붙은 줄을 낡은 위치로 오판할 수 있음(commander.md 55행 자동 삭제로 이어질 여지) — `저장소=` 줄 제외 검토
   - 사용자 확인 ⚠: delegation.md 55행 롤 보고 문구가 낡은 줄도 "사용자 확인받아 적는다"로 읽혀 9행(도구 확인 시 지우고 알림)과 모호
 - evaluator 중간 점검 재정의·eval-band 삭제·감독 중간 점검 축소(2026-12-03, v0.20.0 릴리즈됨, 이 저장소 템플릿 9 반영됨) 후속:
-  - 사용자 결정 대기: war-room/roles/evaluator.md `# 프로젝트별 규칙`의 "히스토리 grep 검색어"·"수치는 일에 따라 고른다" 두 줄이 중간 점검(히스토리 조사·수치 측정 안 함)과 부딪힘. 지울지
   - upgrade.py·upgrade.md 40줄의 `.gitignore`에 `war-room/.eval/` 추가 줄 정리(해는 없음)
   - hooks/war-room-guard/find.ts `isEvaluatorOn`은 eval-band 삭제로 쓰는 곳이 없음(mod-dev 정리 후보)
   - tpm이 명령 검사 때 테스트까지 다시 돌릴지(지금은 grep·diff·git 조회와 보고된 명령 결과 대조만, tpm은 쓰기 권한 없음)
