@@ -1,6 +1,6 @@
 # 결정 로그
 
-> 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. 지금 유효한 결정만 둔다. 새 항목은 위에 추가하고, 쓰기 전에 같은 주제 항목을 검색한다. 전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, 같은 주제로 이어진 항목은 하나로 합친다. 새 항목 이유에 대체한 항목을 `YYYY-MM-DD · 제목` 한 줄로 적고, 옛 내용은 `git log -p`로 찾는다. 지운 항목을 가리키는 문장은 고친다. `점검할 결정`에 걸린 항목은 점검이 끝날 때까지 지우지 않는다.
+> 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. 지금 유효한 결정만 둔다. 새 항목은 위에 추가한다. 쓰기 전에 같은 주제 항목을 제목으로 1차 비교하고, 걸린 후보만 haiku 에이전트로 내용을 비교한다 (war-room 스킬 `references/state-docs.md` 6절). 전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, 같은 주제로 이어진 항목은 하나로 합친다. 새 항목 이유에 대체한 항목을 `YYYY-MM-DD · 제목` 한 줄로 적고, 옛 내용은 `git log -p`로 찾는다. 지운 항목을 가리키는 문장은 고친다. `점검할 결정`에 걸린 항목은 점검이 끝날 때까지 지우지 않는다.
 
 ## 2026-12-04 · evaluator는 완료 관문이 아니라 일이 꼬이거나 길어질 때만 haiku로 띄우는 가벼운 중간 점검이다
 - 결정: war-room 기본 롤은 manager + evaluator다. 완료 판정은 모든 등급에서 매니저가 명령 결과(테스트·린트·validate·grep)로 한다. 중·상은 구현 롤이 보고에 `테스트: <기능> → <테스트 파일:이름>`을 적고 매니저가 그 테스트가 있고 통과하는지 명령으로 본다. 바뀐 동작을 덮는 테스트가 없으면 실패다 (스킬·롤 문서는 `테스트: 해당 없음`). evaluator(armory:evaluator, 롤 파일 model과 무관하게 haiku)는 의도 확인만 하는 중간 점검으로, (a) 기능 점검 실패로 재시도할 때 (b) 보고의 모호했던 것을 매니저가 요청 원문·DECISIONS로 정할 수 없을 때 (d) 사용자가 요청할 때만 한 일에 최대 1번 띄운다. 하 등급은 (d)만. 프롬프트에는 diff 본문 없이 `git diff --stat`만 넣고, evaluator는 diff 300줄·파일 5개·도구 10번을 넘으면 읽지 않고 `❓`로 돌려준다(이때는 1번으로 세지 않고 범위를 좁혀 다시 띄운다). Bash는 허용 명령 목록만. 답은 `✅ 이대로 계속 | ✗ 다름 | ❓ 확인 필요` 한 줄이다. 등급: 하=명령 검사, 중=명령+테스트 유무+기준선, 상=중+실행 전 사람 승인. 오래 걸리는 명령과 프로젝트 규칙이 지정한 명령도 매니저가 시도마다 한 번 돌리고, 구현 롤 보고의 출력은 근거로 쓰지 않는다. evaluator는 DECISIONS·LESSONS·git 히스토리를 읽지 않는다. 점검할 결정은 evaluator가 보지 않고 매니저가 보고 때 요청 원문·DECISIONS와 대조하며, 판단이 필요하면 사용자에게 묻는다. 문서는 SKILL.md가 등급 표와 색인을 담아 하 등급을 혼자 끝낼 수 있게 하고, 세부는 references(grade·verify·retry·eval-edge·evaluation)로 나눈다. 이미 검증·커밋된 변경의 버전 올림·릴리즈뿐인 정형 릴리즈는 기준 검토·평가 없이 릴리즈 롤 하나가 하고 매니저가 명령으로 확인한다 (verify.md 5절). 정형이 아닌 릴리즈는 중과 같은 검증을 거친다. 평가 띠 mod(hooks/eval-band, 전용 타입)는 없앴다. 감독도 evaluator를 매니저와 같은 (a)(b)(d) 때만 한 일에 1번 띄운다 (감독 (a)는 기준 ✗로 2번째 지시를 보내기 전만) (호출 문구는 "의도 확인해줘"·"중간 점검해줘" 둘 다). 공유 약속 일치·통합 검증 대조는 tpm이 명령으로 확인하고, 보안·권한·머지 관문은 실행 전 사람 승인으로 다룬다. 보드 절 이름 `## 대기 중인 교차 판정`은 감독 띠가 읽어 그대로 둔다.
@@ -17,8 +17,8 @@
 - 되돌리는 법: state-docs.md 1~4·6절, SKILL.md 배정 7번, role-split.md·judgment.md 포인터, commander SKILL.md·commander.md·pm.md, README 116~119행을 이전 문구로
 - 영향: skills/war-room/{SKILL.md,references/{state-docs,role-split,judgment}.md}, skills/war-room-commander/{SKILL.md,template/commander/{commander.md,roles/pm.md}}, README.md
 
-## 2026-12-03 · war-room 템플릿 5 → 9 반영
-- 결정: upgrade.py apply로 war-room/ 템플릿을 5에서 9로 올렸다. 바뀐 파일은 roles/evaluator.md(템플릿 부분 교체, 옛 템플릿 문장 23줄 버림)와 config.json(templateVersion). 옮긴 사용자 문장 0줄. manager.md·PLACES.md·STATUS.md·DECISIONS 머리말은 이미 새 내용이라 그대로.
+## 2026-12-04 · war-room 템플릿 5 → 9 → 10 반영
+- 결정: upgrade.py apply로 war-room/ 템플릿을 5에서 9로 올렸다. 바뀐 파일은 roles/evaluator.md(템플릿 부분 교체, 옛 템플릿 문장 23줄 버림)와 config.json(templateVersion). 옮긴 사용자 문장 0줄. manager.md·PLACES.md·STATUS.md·DECISIONS 머리말은 이미 새 내용이라 그대로. 2026-12-04 판 10 반영: roles/evaluator.md 템플릿 부분 교체(옛 문장 6줄 버림, `model: sonnet` 줄은 보존되나 실행은 haiku), DECISIONS 머리말 3행 교체, config templateVersion 10.
 - 정한 사람: 사용자
 
 ## 2026-12-03 · DECISIONS는 지금 유효한 결정만 두고 뒤집힌 항목은 지운다
