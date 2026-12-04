@@ -13,6 +13,7 @@ description: 요청을 받아 담당 롤에 배정하고, 결과를 검토하고
 # 프로젝트별 규칙
 
 - 끝나기 전에 `claude plugin validate .`를 돌린다. mod를 고쳤으면 `claude plugin test .`도 돌린다.
+- 스킬 문서를 고쳤으면 `wc -l skills/*/SKILL.md`가 250 이하인지, SKILL.md가 가리키는 경로가 실제로 있는지 본다. 공개 레포 용어 grep은 새 파일(`git status`의 `??`)도 따로 본다.
 - 공개 레포다. 회사·다른 프로젝트 고유 용어가 없는지 grep으로 확인한다. 회사 코드는 복사하지 않는다. 금지어 목록이 든 검사 스크립트는 레포 밖(스크래치패드)에 둔다.
 - 커밋은 사용자가 요청할 때만 한다. 작성자는 레포 로컬 설정(hinyc, noreply 이메일)이다. push는 `gh auth switch -u hinyc`로 바꾼 뒤 하고, 끝나면 원래 활성 계정으로 되돌린다.
 - 스킬·mod가 바뀌어 배포할 때는 `plugin.json`·`marketplace.json`의 `version`을 같이 올린다. 안 올리면 설치 캐시가 갱신되지 않는다.

@@ -2,7 +2,7 @@
 """upgrade.py의 DECISIONS 머리말(3행) 교체 테스트. 실행: python3 -m unittest skills/war-room/scripts/test_upgrade.py
 
 `claude plugin test .`는 mod(hooks) 테스트만 돌리고 파일·프로세스를 쓸 수 없어서 이 테스트는 따로 돌린다.
-옛 문구는 템플릿 8판까지의 3행이다. 새 문구는 현재 템플릿에서 읽는다.
+옛 문구는 템플릿 9판까지의 3행이다 (8판 이하, 9판). 새 문구는 현재 템플릿에서 읽는다.
 """
 import os
 import subprocess
@@ -13,6 +13,24 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, 'upgrade.py')
 SKILLS = os.path.dirname(os.path.dirname(HERE))
+OLD_MANAGER_9 = (
+    '> 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. 지금 유효한 결정만 둔다. '
+    '새 항목은 위에 추가하고, 쓰기 전에 같은 주제 항목을 검색한다. '
+    '전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, '
+    '같은 주제로 이어진 항목은 하나로 합친다. '
+    '새 항목 이유에 대체한 항목을 `YYYY-MM-DD · 제목` 한 줄로 적고, 옛 내용은 `git log -p`로 찾는다. '
+    '지운 항목을 가리키는 문장은 고친다. `점검할 결정`에 걸린 항목은 점검이 끝날 때까지 지우지 않는다.')
+OLD_COMMANDER_9 = (
+    '> 감독 쪽 결정(사용자 결정, 위임받은 권한, 감독이 정한 되돌릴 수 있는 결정과 결정 ID)의 원본이다. '
+    '감독 롤 pm(`commander/roles/pm.md`)만 쓴다. 지금 유효한 결정만 둔다. '
+    '새 항목은 위에 추가하고, 쓰기 전에 같은 주제 항목을 검색한다. '
+    '전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, '
+    '같은 주제로 이어진 항목은 하나로 합친다. '
+    '새 항목 이유에 대체한 항목을 `YYYY-MM-DD · 결정 ID · 제목` 한 줄로 적고, 옛 내용은 `git log -p`로 찾는다. '
+    '지운 항목을 가리키는 문장은 고친다. '
+    '점검이 남은 결정(결정 ID가 `war-room/COMMAND.md` `## 점검할 결정`에 걸린 항목)은 점검이 끝날 때까지 지우지 않는다. '
+    '보드 `## 점검할 결정`에는 `결정 ID · 제목 · 대상 지시 ID` 한 줄만 건다 (원문은 이 파일). '
+    '작업 세션 매니저의 `war-room/DECISIONS.md`와 다른 파일이다. 크기 정리는 `war-room-commander` 스킬 6절.')
 OLD_MANAGER = ('> 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. 새 항목은 위에 추가한다. '
                '지난 항목은 고치지 않고, 바뀌면 새 항목으로 뒤집는다.')
 OLD_COMMANDER = ('> 감독 쪽 결정(사용자 결정, 위임받은 권한, 감독이 정한 되돌릴 수 있는 결정과 결정 ID)의 원본이다. '
@@ -37,7 +55,7 @@ def decisions(title, head):
     return '\n'.join([title, '', head] + BODY)
 
 
-class DecisionsHeadTest(unittest.TestCase):
+class ScriptCase(unittest.TestCase):
     def project(self, files):
         root = tempfile.TemporaryDirectory()
         self.addCleanup(root.cleanup)
@@ -58,6 +76,8 @@ class DecisionsHeadTest(unittest.TestCase):
         with open(os.path.join(wr, rel), encoding='utf-8') as f:
             return f.read()
 
+
+class DecisionsHeadTest(ScriptCase):
     def test_old_head_is_swapped_by_apply_not_check(self):
         files = {'DECISIONS.md': decisions('# 결정 로그', OLD_MANAGER),
                  'commander/DECISIONS.md': decisions('# 감독 결정 로그', OLD_COMMANDER)}
@@ -191,6 +211,65 @@ class DecisionsHeadTest(unittest.TestCase):
             applied = self.run_script('apply', wr)
             self.assertNotIn('DECISIONS.md 머리말 3행만 바뀜', applied.stdout)
             self.assertEqual(self.raw(wr, 'DECISIONS.md'), data)
+
+
+class Upgrade9To10Test(ScriptCase):
+    """템플릿 9 → 10: 9판 머리말 교체, evaluator model 줄 보존, .gitignore를 건드리지 않음."""
+
+    EVALUATOR_9 = '\n'.join([
+        '---', 'name: evaluator',
+        'description: 일이 잘 안 풀리거나 오래 걸릴 때 중간에 한 번, 지금 하는 것이 처음 의도와 다르지 않은지만 확인한다 '
+        '(완료 판정·테스트 확인은 하지 않는다)',
+        'model: sonnet', '---', '', '# 역할', '',
+        '- (a) 기능 점검이 실패해 재시도로 넘어갈 때', '', '# 프로젝트별 규칙', '', '- 우리 팀 평가 규칙', ''])
+
+    def v9_project(self):
+        return self.project({
+            'config.json': '{"templateVersion": 9, "maxAttempts": 1, "roles": {"manager": true, "evaluator": true}}\n',
+            'roles/evaluator.md': self.EVALUATOR_9,
+            'DECISIONS.md': decisions('# 결정 로그', OLD_MANAGER_9),
+            'commander/DECISIONS.md': decisions('# 감독 결정 로그', OLD_COMMANDER_9)})
+
+    def test_v9_heads_are_swapped_to_v10(self):
+        self.assertNotEqual(NEW_MANAGER, OLD_MANAGER_9)
+        self.assertNotEqual(NEW_COMMANDER, OLD_COMMANDER_9)
+        wr = self.v9_project()
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout)
+        self.assertIn('✓ DECISIONS.md 머리말 3행만 바뀜', applied.stdout)
+        self.assertIn('✓ commander/DECISIONS.md 머리말 3행만 바뀜', applied.stdout)
+        self.assertEqual(self.text(wr, 'DECISIONS.md'), decisions('# 결정 로그', NEW_MANAGER))
+        self.assertEqual(self.text(wr, 'commander/DECISIONS.md'), decisions('# 감독 결정 로그', NEW_COMMANDER))
+
+    def test_evaluator_model_kept_and_old_lines_dropped(self):
+        wr = self.v9_project()
+        checked = self.run_script('check', wr)
+        self.assertIn('templateVersion: 프로젝트 9 → 템플릿 10', checked.stdout)
+        line = next(l for l in checked.stdout.split('\n') if l.startswith('roles/evaluator.md:'))
+        self.assertIn('템플릿 부분 교체', line)
+        self.assertIn('사용자 문장 0줄 옮김', line)
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout)
+        text = self.text(wr, 'roles/evaluator.md')
+        self.assertIn('model: sonnet', text)
+        self.assertNotIn('model: haiku', text)
+        self.assertNotIn('일이 잘 안 풀리거나 오래 걸릴 때 중간에 한 번', text)
+        self.assertNotIn('(a) 기능 점검이 실패해 재시도로 넘어갈 때', text)
+        self.assertTrue(text.rstrip().endswith('- 우리 팀 평가 규칙'))
+        self.assertNotIn('템플릿 반영 때 옮김', text)
+        self.assertIn('"templateVersion": 10', self.text(wr, 'config.json'))
+
+    def test_apply_does_not_touch_gitignore(self):
+        wr = self.v9_project()
+        gi = os.path.join(os.path.dirname(wr), '.gitignore')
+        applied = self.run_script('apply', wr)
+        self.assertNotIn('.gitignore', applied.stdout)
+        self.assertFalse(os.path.exists(gi))
+        with open(gi, 'w', encoding='utf-8') as f:
+            f.write('node_modules/\n')
+        self.run_script('apply', wr)
+        with open(gi, encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'node_modules/\n')
 
 
 if __name__ == '__main__':

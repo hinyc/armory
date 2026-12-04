@@ -49,6 +49,4 @@ model: sonnet
 
 # 프로젝트별 규칙
 
-- 전체 테스트: `claude plugin test .` (mod를 고친 일), 매번 `claude plugin validate .`
-- 공개 레포다. 바뀐 파일과 새 파일에 회사·다른 프로젝트 고유 용어, 개인 계정·이메일이 없는지 grep으로 본다. 새 파일은 `git diff`에 안 잡히므로 따로 본다.
-- 스킬 문서: `wc -l skills/*/SKILL.md` 250 이하, SKILL.md가 가리키는 경로가 실제로 있는지
+- 없음 (테스트·validate·용어 grep·SKILL.md 줄 수 점검은 매니저 기능 점검이 한다. `roles/manager.md` 프로젝트별 규칙)

@@ -450,28 +450,51 @@ def places_apply(wr, q):
 
 DECISIONS = 'DECISIONS.md'
 DECISIONS_HEAD_LINE = 2  # 3행 (0부터 센다)
-# DECISIONS.md 3행(머리말) 옛 템플릿 문구 (템플릿 8판까지). 새 문구는 실행 때 현재 템플릿에서 읽는다.
-# (프로젝트 war-room 기준 경로, 옛 3행, 새 템플릿 파일)
+# DECISIONS.md 3행(머리말) 옛 템플릿 문구 (템플릿 9판까지). 새 문구는 실행 때 현재 템플릿에서 읽는다.
+# 옛 문구는 판마다 하나씩 모은다 (8판 이하, 9판). 머리말 문구를 바꾸면 바꾸기 전 3행을 이 목록에 더한다.
+# (프로젝트 war-room 기준 경로, 옛 3행들, 새 템플릿 파일)
 DECISIONS_HEADS = (
     (DECISIONS,
-     '> 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. 새 항목은 위에 추가한다. '
-     '지난 항목은 고치지 않고, 바뀌면 새 항목으로 뒤집는다.',
+     (
+         '> 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. 새 항목은 위에 추가한다. '
+         '지난 항목은 고치지 않고, 바뀌면 새 항목으로 뒤집는다.',
+         '> 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. '
+         '지금 유효한 결정만 둔다. '
+         '새 항목은 위에 추가하고, 쓰기 전에 같은 주제 항목을 검색한다. '
+         '전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, 같은 주제로 이어진 항목은 하나로 합친다. '
+         '새 항목 이유에 대체한 항목을 `YYYY-MM-DD · 제목` 한 줄로 적고, 옛 내용은 `git log -p`로 찾는다. '
+         '지운 항목을 가리키는 문장은 고친다. '
+         '`점검할 결정`에 걸린 항목은 점검이 끝날 때까지 지우지 않는다.',
+     ),
      os.path.join(TEMPLATE, DECISIONS)),
     (os.path.join('commander', DECISIONS),
-     '> 감독 쪽 결정(사용자 결정, 위임받은 권한, 감독이 정한 되돌릴 수 있는 결정과 결정 ID)의 원본이다. '
-     '감독 롤 pm(`commander/roles/pm.md`)만 쓴다. 새 항목은 위에 추가한다. '
-     '지난 항목은 고치지 않고, 바뀌면 "YYYY-MM-DD 결정을 뒤집음"이라고 새 항목을 쓴다. '
-     '점검이 남은 결정은 `war-room/COMMAND.md` `## 점검할 결정`에는 `결정 ID · 제목 · 대상 지시 ID` 한 줄만 건다 (원문은 이 파일). '
-     '작업 세션 매니저의 `war-room/DECISIONS.md`와 다른 파일이다. 크기 정리는 `war-room-commander` 스킬 6절.',
+     (
+         '> 감독 쪽 결정(사용자 결정, 위임받은 권한, 감독이 정한 되돌릴 수 있는 결정과 결정 ID)의 원본이다. '
+         '감독 롤 pm(`commander/roles/pm.md`)만 쓴다. 새 항목은 위에 추가한다. '
+         '지난 항목은 고치지 않고, 바뀌면 "YYYY-MM-DD 결정을 뒤집음"이라고 새 항목을 쓴다. '
+         '점검이 남은 결정은 `war-room/COMMAND.md` `## 점검할 결정`에는 `결정 ID · 제목 · 대상 지시 ID` 한 줄만 건다 (원문은 이 파일). '
+         '작업 세션 매니저의 `war-room/DECISIONS.md`와 다른 파일이다. 크기 정리는 `war-room-commander` 스킬 6절.',
+         '> 감독 쪽 결정(사용자 결정, 위임받은 권한, 감독이 정한 되돌릴 수 있는 결정과 결정 ID)의 원본이다. '
+         '감독 롤 pm(`commander/roles/pm.md`)만 쓴다. '
+         '지금 유효한 결정만 둔다. '
+         '새 항목은 위에 추가하고, 쓰기 전에 같은 주제 항목을 검색한다. '
+         '전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, 같은 주제로 이어진 항목은 하나로 합친다. '
+         '새 항목 이유에 대체한 항목을 `YYYY-MM-DD · 결정 ID · 제목` 한 줄로 적고, 옛 내용은 `git log -p`로 찾는다. '
+         '지운 항목을 가리키는 문장은 고친다. '
+         '점검이 남은 결정(결정 ID가 `war-room/COMMAND.md` `## 점검할 결정`에 걸린 항목)은 점검이 끝날 때까지 지우지 않는다. '
+         '보드 `## 점검할 결정`에는 `결정 ID · 제목 · 대상 지시 ID` 한 줄만 건다 (원문은 이 파일). '
+         '작업 세션 매니저의 `war-room/DECISIONS.md`와 다른 파일이다. '
+         '크기 정리는 `war-room-commander` 스킬 6절.',
+     ),
      os.path.join(COMMANDER_TEMPLATE, DECISIONS)),
 )
 
 
 def decisions_plan(wr):
     """DECISIONS 머리말(3행) 점검. 파일을 쓰지 않는다. [(경로, 상태, 새 3행)].
-    상태: 'swap' 옛 문구와 글자 그대로 같아 바꿈, 'new' 이미 새 문구, 'custom' 그 밖(사용자가 고침), None 파일 없음."""
+    상태: 'swap' 옛 문구(DECISIONS_HEADS의 어느 판이든)와 글자 그대로 같아 바꿈, 'new' 이미 새 문구, 'custom' 그 밖(사용자가 고침), None 파일 없음."""
     out = []
-    for rel, old, tpath in DECISIONS_HEADS:
+    for rel, olds, tpath in DECISIONS_HEADS:
         path = os.path.join(wr, rel)
         new = read(tpath).split('\n')[DECISIONS_HEAD_LINE]
         if not os.path.exists(path):
@@ -480,7 +503,7 @@ def decisions_plan(wr):
         lines = read_raw(path).split('\n')
         # 줄 끝의 \r은 내용이 아니다 (CRLF 파일도 같은 3행으로 본다)
         cur = lines[DECISIONS_HEAD_LINE].rstrip('\r') if len(lines) > DECISIONS_HEAD_LINE else None
-        out.append((rel, 'new' if cur == new else 'swap' if cur == old else 'custom', new))
+        out.append((rel, 'new' if cur == new else 'swap' if cur in olds else 'custom', new))
     return out
 
 
@@ -595,10 +618,7 @@ def plan(wr):
     p['status_add'] = [l for k, l in ts if k not in pkeys]
     p['status_retitle'] = [(pkeys[k], l) for k, l in ts if k in pkeys and pkeys[k] != l]
 
-    root = os.path.dirname(os.path.abspath(wr))
-    gi = os.path.join(root, '.gitignore')
-    p['gitignore_add'] = not (os.path.exists(gi) and 'war-room/.eval/' in read(gi))
-    p['root'] = root
+    p['root'] = os.path.dirname(os.path.abspath(wr))
     p['places'] = places_plan(wr)
     p['decisions'] = decisions_plan(wr)
     return p
@@ -626,7 +646,6 @@ def report(p):
         print(f"config.json: maxAttempts {OLD_MAX_ATTEMPTS} → {p['attempts_new']} (옛 기본값 이전)")
     print(f"STATUS.md: 절 추가 {len(p['status_add'])}개, 절 제목 설명 갱신 {len(p['status_retitle'])}개"
           + (', 머리말 설명 갱신' if p['status_header'] else ''))
-    print('.gitignore: ' + ('war-room/.eval/ 추가' if p['gitignore_add'] else '그대로'))
     places_report(p['places'])
     decisions_report(p['decisions'])
     if p['moves']:
@@ -637,7 +656,7 @@ def report(p):
 
 def git_dirty(root, wr):
     try:
-        out = subprocess.run(['git', '-C', root, 'status', '--porcelain', '--', os.path.relpath(wr, root), '.gitignore'],
+        out = subprocess.run(['git', '-C', root, 'status', '--porcelain', '--', os.path.relpath(wr, root)],
                              capture_output=True, text=True)
     except OSError:
         return False
@@ -647,7 +666,7 @@ def git_dirty(root, wr):
 def apply(wr, p, drop):
     root = p['root']
     if git_dirty(root, wr):
-        print('멈춤: war-room/ 또는 .gitignore에 미커밋 변경이 있음')
+        print('멈춤: war-room/에 미커밋 변경이 있음')
         return 3
     backup = tempfile.mkdtemp(prefix='war-room-upgrade-')
     shutil.copytree(wr, os.path.join(backup, 'war-room'), ignore=shutil.ignore_patterns('.eval'))
@@ -738,11 +757,6 @@ def apply(wr, p, drop):
         write(st_path, text)
         after_lines = len([l for l in read(st_path).split('\n') if l.strip() and not l.startswith('>')])
         checks.append(('STATUS.md 내용 줄 줄지 않음', after_lines >= before_lines))
-
-    if p['gitignore_add']:
-        gi = os.path.join(root, '.gitignore')
-        old = read(gi) if os.path.exists(gi) else ''
-        write(gi, old + ('' if old.endswith('\n') or not old else '\n') + 'war-room/.eval/\n')
 
     checks += places_apply(wr, p['places'])
     checks += decisions_apply(wr, p['decisions'])
