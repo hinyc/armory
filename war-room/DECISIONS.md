@@ -41,13 +41,13 @@
 - 정한 사람: 사용자 (기한·분리·100KB), 매니저 (폴더마다 적용, 미커밋 파일 미룸, 기존 파일도 묻지 않고 적용, 옛 COMMAND 파일 이전 시점·과도기 계산), skill-author (같은 이름 파일은 이어 붙이기)
 - 영향: skills/war-room/references/{state-docs,role-split}.md, skills/war-room/SKILL.md, skills/war-room-commander/SKILL.md, skills/war-room-commander/template/commander/roles/pm.md
 
-## 2026-12-03 · STATUS는 지금 상태만 담고 끝난 일은 지운다
+## 2026-12-04 · STATUS는 지금 상태만 담고 끝난 일은 지운다 (커밋·push·릴리즈 기록도 적지 않는다)
 
-- 결정: STATUS.md에서 `## 최근 완료` 절과 크기 상한(10KB)을 없앤다. 일이 끝나면 진행 중 줄을 지우고 완료 기록을 남기지 않는다. 다음 할 일·막힌 것·점검할 결정·롤 후보도 처리되면 지우고, 다시 문제가 되면 새로 적는다. 지난 기록은 git log와 archive에서 찾는다. 하 등급 직접 처리의 등급·파일 수는 사용자 보고에 적는다. 기존 프로젝트의 옛 최근 완료 항목은 템플릿 반영 때 달별 `war-room/archive/STATUS-YYYY-MM.md`로 옮긴다(날짜 없으면 처리한 달). 템플릿 9에 실었다.
-- 이유: STATUS의 목적은 지금 상태(진행도·문제·막힌 이유·하는 일)를 파악하는 것이다 (사용자).
+- 결정: STATUS.md에서 `## 최근 완료` 절과 크기 상한(10KB)을 없앤다. 일이 끝나면 진행 중 줄을 지우고 완료 기록을 남기지 않는다. 다음 할 일·막힌 것·점검할 결정·롤 후보도 처리되면 지우고, 다시 문제가 되면 새로 적는다. 지난 기록은 git log와 archive에서 찾는다. 하 등급 직접 처리의 등급·파일 수는 사용자 보고에 적는다. 기존 프로젝트의 옛 최근 완료 항목은 템플릿 반영 때 달별 `war-room/archive/STATUS-YYYY-MM.md`로 옮긴다(날짜 없으면 처리한 달). 템플릿 9에 실었다. 커밋·push·태그·릴리즈 결과(해시·URL·"릴리즈됨")는 STATUS 어느 절에도 적지 않고, 그 기록이나 진행 줄 삭제만 하려고 따로 커밋하지 않는다 (예외: 릴리즈 실패는 실제 결과로 고친다) (2026-12-04).
+- 이유: STATUS의 목적은 지금 상태(진행도·문제·막힌 이유·하는 일)를 파악하는 것이다 (사용자). git·GitHub가 이미 히스토리라 커밋·push 기록은 중복이다 (사용자, 2026-12-04). 이 레포 release.md의 "릴리즈 결과는 매니저가 적는다" 문장 때문에 `docs: vX 릴리즈 완료 기록` 커밋이 반복됐다.
 - 대체한 항목: 2026-11-10 · STATUS 최근 완료 보관 기준을 10KB로
 - 정한 사람: 사용자 (완료 지움·기록은 archive·git log), 매니저 (나머지 절 유지, 상한 없앰, 보고에 기록, 옛 절 달별 이전), skill-author (날짜 없는 항목은 처리한 달)
-- 영향: skills/war-room/references/state-docs.md·grade.md·judgment.md·upgrade.md, skills/war-room/SKILL.md, skills/war-room/template/STATUS.md, war-room/STATUS.md(최근 완료 17줄을 archive/STATUS-2026-11·12.md로 옮김)
+- 영향: skills/war-room/references/state-docs.md(1절·5절 6번)·verify.md(5절)·grade.md·judgment.md·upgrade.md, skills/war-room/SKILL.md, skills/war-room/template/STATUS.md, war-room/STATUS.md(최근 완료 17줄을 archive/STATUS-2026-11·12.md로 옮김), war-room/roles/release.md
 
 ## 2026-12-03 · 장소 목록 PLACES.md는 war-room/에 두고 사용자 템플릿(운영·정리 규칙·키=값 형식)을 규칙 원본으로 쓴다
 - 결정: 반복해 쓰는 위치(파일·폴더 경로, 깃 저장소·이슈, 지라, URL, 명령 위치)를 war-room/PLACES.md 한 곳에 둔다. 감독 없이도 쓴다. 쓰는 쪽은 작업 세션 매니저, 감독 세션 pm이고, 롤 에이전트·po·tpm은 읽기만 한다. 연결 워크트리 작업 세션은 쓰지 않고 새 위치를 보고에 적는다. 롤 보고의 새 위치는 근거 한 줄과 함께 적는다. 비밀(토큰·비밀번호·인증 정보)은 적지 않는다. 감독 세션이 위치가 빠진 요청을 받으면 po가 grep으로 찾고, 없거나 여러 개면 감독이 사용자에게 묻고, 찾은 위치는 `[감독 지시]`에 넣어 넘긴다. tpm은 로컬 경로만 낡았는지 확인한다. 못 찾은 표현은 위치를 묻는다. 규칙 원본은 skills/war-room/template/PLACES.md(사용자가 준 템플릿: 운영 규칙·정리 규칙·줄 형식·종류별 위치 규격)다. 사용자가 확인한 값만 적고 모르는 필수 키는 `미확인`, 도구로 상태가 확인되면 쓰는 쪽이 지우고 한 줄 알림(확인 못 하는 판단은 묻기), 한 대상은 한 줄·최신만(비교용은 `<날짜>까지 비교용`), 위치는 종류별 `키=값`, 찾기는 `grep -n '^- .*<표현>'`, 보고 줄은 `장소 목록: <부르는 말> 추가|고침|지움(이유)`. 템플릿 판 5에서 추가했고 6에서 머리말 교체를 더했다. upgrade.py check·apply와 `places` 하위 명령이 옛 war-room/commander/PLACES.md를 합쳐 옮긴다 (첫 칸 이름으로 구분, 내용이 다르면 확인한 날이 늦은 줄, 같거나 없으면 war-room 쪽). 옮기지 못한 의미 있는 줄이 있으면 옛 파일을 지우지 않고 ✗·종료 3으로 끝낸다 (다른 반영은 진행). HTML 주석은 세지 않는다. upgrade.py는 기존 PLACES.md 머리말이 옛 템플릿 문구 그대로일 때만 새 규칙으로 바꾸고 (template-history/places.txt), 데이터 줄은 자동 변환하지 않고 "새 형식으로 고칠 줄"로 알린다. templateVersion은 올리지 않는다 (미릴리즈 9에 함께 실림). 2026-12-04 사용자 승인으로 정리: PLACES 기본 규칙은 PLACES.md `## 정리 규칙`이 원본이고 state-docs.md 4절은 원본에 없는 1차 후보 기준·판정값·최신 판단 순서만 둔다(pm.md는 두 곳을 가리킴). tpm은 `저장소=` 붙은 줄을 `test -e` 확인에서 뺀다. 롤 보고 장소 줄은 새로 적거나 고칠 값만 사용자 확인, 도구로 낡음이 확인된 줄은 매니저가 지우고 알린다(delegation.md).
