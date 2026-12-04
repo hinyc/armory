@@ -11,6 +11,7 @@
 
 ## 다음 할 일
 
+- 상태 문서 중복 확인 2단계(2026-12-03, 커밋 안 됨) 후속: commander.md·pm.md는 복사되는 감독 템플릿이라 기존 프로젝트 반영엔 templateVersion·template-history 갱신 필요 — 릴리즈 때 결정. 템플릿 머리말(war-room·commander DECISIONS 3행 "같은 주제 항목을 검색한다", PLACES "옛 줄이 있는지 찾는다")은 2단계를 말하지 않음(upgrade.py DECISIONS_HEADS 글자 비교라 이력과 함께 바꿔야 함). 감독 문서에 STATUS가 빠진 이유(매니저만 씀) 미기재. 후보 쌍 상한 없음. 실사용에서 haiku가 한 작업에 1회만 뜨는지·후보 기준이 과하게 넓지 않은지 확인
 - DECISIONS 머리말 자동 교체(2026-12-03, 커밋 안 됨) 후속 (경미):
   - test_upgrade.py는 `claude plugin test .`에 안 들어간다. 실행법 `python3 -m unittest skills/war-room/scripts/test_upgrade.py`를 README나 upgrade.md에 적을지 결정
   - 같은 templateVersion이면 check가 옛 머리말을 알리지 않음 (apply는 동작)
@@ -21,7 +22,6 @@
   - 사용자 확인 ⚠: tpm.md 19행이 `경로=`를 감독 체크아웃 루트 기준 `test -e`로 확인해 `저장소=` 붙은 줄을 낡은 위치로 오판할 수 있음(commander.md 55행 자동 삭제로 이어질 여지) — `저장소=` 줄 제외 검토
   - 사용자 확인 ⚠: delegation.md 55행 롤 보고 문구가 낡은 줄도 "사용자 확인받아 적는다"로 읽혀 9행(도구 확인 시 지우고 알림)과 모호
 - evaluator 중간 점검 재정의·eval-band 삭제·감독 중간 점검 축소(2026-12-03, v0.20.0 릴리즈됨, 이 저장소 템플릿 9 반영됨) 후속:
-  - upgrade.py·upgrade.md 40줄의 `.gitignore`에 `war-room/.eval/` 추가 줄 정리(해는 없음)
   - hooks/war-room-guard/find.ts `isEvaluatorOn`은 eval-band 삭제로 쓰는 곳이 없음(mod-dev 정리 후보)
   - tpm이 명령 검사 때 테스트까지 다시 돌릴지(지금은 grep·diff·git 조회와 보고된 명령 결과 대조만, tpm은 쓰기 권한 없음)
   - 감독 쪽 "한 일에 1번" 썼다는 보드 표시 형식 없음(매니저는 STATUS `· 중간 점검 씀`)
@@ -41,17 +41,16 @@
 
 - war-room-commander(감독 지정) 실사용 시험: 지정 → 세션 재시작 → "감독 이어받기" → 해제까지 돌려 보드만으로 이어지는지 확인. 감독 전용 롤 po·pm·tpm이 감독 대신 분석·기록·검토를 하는지, 감독이 하 등급도 직접 하지 않는지도 함께 확인 (validate 통과, test 101 통과). 경미: pm.md에 보드 맞추기 때 빠진 자리 두 절을 템플릿 그대로 넣는 예외가 없음(SKILL.md 2절에만), pm.md scope 인라인 주석은 다른 롤 관례와 다름
 - 실제 프로젝트에서 매니저 토큰이 15만 근처에서 압축되는지, 압축 뒤 바닥(이 환경 약 6~7만)과 응답당 평균 컨텍스트 재기
-- 다른 프로젝트(Conceptpowers 등)는 플러그인 업데이트 뒤 "war-room 업데이트"로 템플릿 판 4를 반영해야 `maxAttempts` 3 → 1이 이전된다. 그 세션에서 에이전트 수·매니저 컨텍스트 크기(2026-11-18 세션은 9개·40만 토큰·64분)가 줄었는지 확인
 - 재구성 뒤 실제 프로젝트에서 등급별 읽는 양과 에이전트 수 확인 (중 명령 판정, 정형 릴리즈가 문서대로 도는지)
 - question-band 테스트 "다른 mod가 띠를 그리고 있으면 양보한다"가 2026-11-13 플러그인 업데이트 뒤 실패 (설치된 다른 mod 영향으로 보임, 원인 미확인, 2026-11-18에도 같은 실패 1건). mod-dev에 맡길 후보
 - 이번에 뺀 기능 한계 4개: screen-spec npm·yarn 지원, maxAttempts 표시, 폴링 비용, status-dashboard index.html(452줄, 롤 기준 400) IIFE 분리
-- ccs-front에서 v0.5.0 검증: 플러그인 올린 뒤 하·중·상 일을 하나씩 시켜 등급 판정·에이전트 수·"평가 롤 추가" 제안 1회를 확인 (설계 문서 "릴리즈 뒤 검증" 절). 결과는 사용자 보고로
 
 ## 막힌 것
 
 - 없음
 
 ## 점검할 결정 (중·상 일에서 매니저가 정한 결정. 형식: 날짜 · 작업 · 결정 · 이유 · 되돌리는 법. 점검이 끝나면 지우고, 다시 쓸 때도 이어서 남긴다)
+- 2026-12-03 · 상태 문서 중복 확인 2단계 · 공통 절 state-docs 6절, 1차 후보 기준(PLACES 가·나·다, DECISIONS 제목 핵심 단어 2개 이상·본문에 대상 이름), DECISIONS 판정값 같음=합침·겹침=새 항목·맞섬=지움, LESSONS 같음이어도 새 항목 적음, STATUS는 진행 중 줄 제외, 보고 줄 이름 `같은 항목 후보/판정`·`[문서]` 표시, `<날짜>까지 비교용` 후보 제외, 감독 pm 1차·감독 haiku, 템플릿 머리말·templateVersion 유지 · 사용자 요청을 기존 처리에 최소로 얹으려고 · 되돌리는 법: DECISIONS 같은 날 "상태 문서…중복·겹침" 항목
 - 2026-12-03 · 장소 목록 규칙 교체 · 템플릿 규칙 부분 원본 그대로·데이터 절 `* 없음`, upgrade는 옛 머리말만 교체하고 옛 형식 데이터 줄은 알림만, templateVersion 안 올림, 보고 줄 `추가|고침|지움(이유)`, places.txt 그대로 두고 build.py만 수정, 형식만 고친 옛 줄은 확인한 날 유지, 템플릿·스크립트도 skill-author가 맡음 · 사용자 요청·자동 변환은 값을 추측하게 됨 · 되돌리는 법: DECISIONS 2026-12-03 "장소 목록 PLACES.md는 war-room/에 두고 사용자 템플릿…" 항목의 근거 파일들
 - 2026-12-03 · 감독 중간 점검 축소 · 공유 약속 일치·통합 검증 대조는 tpm 명령 검사(grep·diff·git 조회, 테스트 재실행 안 함), 보안·권한·머지 관문은 실행 전 사람 승인, 감독 evaluator도 (a)~(d)·한 일(지시 ID의 이슈 키·작업 이름)에 1번, 작업 세션이 이미 썼으면 사용자에게 물음, 보드 절 이름 `## 대기 중인 교차 판정`은 commander-band가 읽어 유지 · 사용자 "맞춰 줄여" · 되돌리는 법: multi-session.md 5·7절, tpm.md, commander.md 표
 - 2026-12-03 · eval-band 삭제 · types/index.d.ts eval 타입·evalBands도 함께 삭제, question-band yieldRows 로직은 감독 띠 때문에 유지 · eval-band 전용 코드 · 되돌리는 법: git에서 hooks/eval-band 복원

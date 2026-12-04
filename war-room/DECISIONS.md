@@ -2,6 +2,14 @@
 
 > 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. 지금 유효한 결정만 둔다. 새 항목은 위에 추가하고, 쓰기 전에 같은 주제 항목을 검색한다. 전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, 같은 주제로 이어진 항목은 하나로 합친다. 새 항목 이유에 대체한 항목을 `YYYY-MM-DD · 제목` 한 줄로 적고, 옛 내용은 `git log -p`로 찾는다. 지운 항목을 가리키는 문장은 고친다. `점검할 결정`에 걸린 항목은 점검이 끝날 때까지 지우지 않는다.
 
+## 2026-12-03 · 상태 문서(DECISIONS·LESSONS·PLACES·STATUS)의 중복·겹침은 1차 제목 비교 → 후보만 2차 haiku 내용 비교로 확인한다
+- 결정: 네 문서 모두 같은 항목·겹치는 항목을 제목·이름만으로 정하지 않는다. 공통 절차는 state-docs.md 6절이다. 1차는 쓰는 쪽이 에이전트 없이 제목·이름·주제어로 후보 쌍만 고른다(애매하면 후보). 2차는 후보가 하나 이상일 때만 `general-purpose`·`model: haiku` 에이전트 1개에 그 작업의 후보 쌍 전부(문서가 여럿이어도 한 번에, `[문서]` 표시)를 넘겨 내용 앞부분만 읽고 쌍마다 한 줄로 판정받는다. 모름이면 지우거나 합치지 않고 사용자에게 묻는다. 판정값: DECISIONS `같음(합침)|겹침(새 항목에 전체 쓰고 옛 항목 지움)|맞섬(옛 항목 지움)|다름|모름`, LESSONS·STATUS·PLACES `같음|다름|모름` (PLACES는 `최신:` 칸 추가, 최신 판단은 버전 숫자 → 확인한 날 → haiku `최신:` → 모름이면 묻기, `<날짜>까지 비교용` 줄은 후보 제외). LESSONS는 같음이어도 새 항목을 적고 반영을 제안한다(횟수가 정리·롤 후보 지표라서). STATUS는 다음 할 일·막힌 것·롤 후보·점검할 결정에 줄을 더할 때만 확인한다(진행 중 줄 제외). 감독 세션은 pm이 1차만 하고 `같은 항목 후보:`를 넘기면 감독이 haiku를 띄워 `같은 항목 판정:`을 돌려준다. 프로젝트에 복사되는 템플릿 머리말과 templateVersion은 바꾸지 않는다.
+- 이유: 실사용에서 PLACES가 이름만 보고 중복·최신을 판단해 어긋났다. 사용자 "1차 타이틀로 비교해서 유사성이 보이면 내용도 보고 결정, 내용 비교는 haiku로 적은 토큰으로", 이어서 "DECISIONS·LESSONS·PLACES·STATUS 모두 동일하게". 규칙을 state-docs.md에 두면 플러그인 업데이트만으로 적용된다.
+- 대체한 항목: 2026-12-03 · 장소 목록의 같은 대상은 1차 이름 비교 → 후보만 2차 haiku 내용 비교로 판단한다 (같은 날, 이 항목으로 합침); 2026-12-03 · 장소 목록 PLACES.md…의 같은 대상 정의 부분. DECISIONS 2026-12-03 "DECISIONS는 지금 유효한 결정만…"의 처리 방식은 유지하고 검색 방식만 이 항목을 따른다.
+- 정한 사람: 사용자(2단계·haiku·네 문서), 매니저·skill-author(후보 기준·판정값 매핑·모름 처리·감독 분담·템플릿 유지)
+- 되돌리는 법: state-docs.md 1~4·6절, SKILL.md 배정 7번, role-split.md·judgment.md 포인터, commander SKILL.md·commander.md·pm.md, README 116~119행을 이전 문구로
+- 영향: skills/war-room/{SKILL.md,references/{state-docs,role-split,judgment}.md}, skills/war-room-commander/{SKILL.md,template/commander/{commander.md,roles/pm.md}}, README.md
+
 ## 2026-12-03 · war-room 템플릿 5 → 9 반영
 - 결정: upgrade.py apply로 war-room/ 템플릿을 5에서 9로 올렸다. 바뀐 파일은 roles/evaluator.md(템플릿 부분 교체, 옛 템플릿 문장 23줄 버림)와 config.json(templateVersion). 옮긴 사용자 문장 0줄. manager.md·PLACES.md·STATUS.md·DECISIONS 머리말은 이미 새 내용이라 그대로.
 - 정한 사람: 사용자
