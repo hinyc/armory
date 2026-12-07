@@ -91,7 +91,7 @@ textarea{width:100%;min-height:84px;margin-top:10px;padding:10px 12px;border:1px
   <nav class="tabs" id="tabs" role="tablist" aria-label="세션"></nav>
   <div class="bar" id="bar" hidden>
     <span class="meta" id="meta"></span>
-    <button class="btn" id="copyAll" type="button">최신 묶음 답변만 복사</button>
+    <button class="btn" id="copyAll" type="button">최신 묶음 새 답변만 복사</button>
   </div>
   <section class="list" id="list"><div class="empty">질문을 불러오는 중입니다.</div></section>
 </div>
@@ -151,14 +151,38 @@ function groupRounds(list) {
   }).sort((a, b) => ts(b.at) - ts(a.at) || b.key.localeCompare(a.key));
 }
 function roundText(g) {
-  return sorted(g.rows).filter(r => r.answer).map(copyLine).join("\n\n");
+  return sorted(g.rows).filter(r => r.answer).map(r => copyLine(r)).join("\n\n");
 }
-function copyLine(r) {
-  return `[${r.session}] ${r.id} ${r.title || ""}\n답: ${r.answer || "(미답)"}`;
+// pending-copy:start (artifact·local 두 뷰어 공통 규칙 — 한쪽만 고치지 말 것)
+// "아직 안 보낸 답"만 고른다. 처리됨·빈 답은 뺀다. copiedAnswer(마지막으로 복사한 답)가 없으면 새 답,
+// 있는데 지금 답과 다르면 바뀐 답(changed), 같으면 이미 보낸 답이라 뺀다. 옛 레코드는 copiedAnswer가 없어 새 답으로 본다.
+const PROCESSED = "처리됨";
+function pendingCopy(list) {
+  return list
+    .filter(r => r.answer && r.status !== PROCESSED && r.copiedAnswer !== r.answer)
+    .map(r => ({ row: r, changed: Boolean(r.copiedAnswer) }));
 }
+function copyLine(r, changed = false) {
+  return `[${r.session}] ${r.id} ${r.title || ""}${changed ? " (수정)" : ""}\n답: ${r.answer || "(미답)"}`;
+}
+function pendingText(items) {
+  return items.map(({ row, changed }) => copyLine(row, changed)).join("\n\n");
+}
+// pending-copy:end
 async function copy(text) {
-  try { await navigator.clipboard.writeText(text); toast("복사했습니다"); }
-  catch (e) { toast("복사가 막혔습니다. 텍스트를 직접 선택해 주세요"); }
+  try { await navigator.clipboard.writeText(text); toast("복사했습니다"); return true; }
+  catch (e) { toast("복사가 막혔습니다. 텍스트를 직접 선택해 주세요"); return false; }
+}
+// 복사한 답을 기록한다(copiedAnswer = 복사한 시점의 답). 기록이 실패해도 복사는 이미 끝났으니 알리기만 한다.
+async function copyAndMark(text, list) {
+  if (!(await copy(text))) return;
+  try { await markCopied(list); } catch (e) { toast("복사는 했지만 복사 기록을 남기지 못했습니다"); }
+}
+async function copyNew() {
+  const g = groupRounds(activeRows())[0];
+  const items = pendingCopy(sorted(g ? g.rows : []));
+  if (!items.length) { toast("새로 복사할 답이 없습니다 (이미 복사했고 바뀐 것도 없음)"); return; }
+  await copyAndMark(pendingText(items), items.map(i => i.row));
 }
 
 function renderTabs(list) {
@@ -221,6 +245,8 @@ function render() {
   const w = mine.filter(r => (r.status || WAIT) === WAIT).length;
   el("bar").hidden = false;
   el("meta").textContent = `묶음 ${groups.length} · 대기 ${w} · 처리 ${mine.length - w}`;
+  const fresh = pendingCopy(groups[0]?.rows || []).length;
+  el("copyAll").textContent = fresh ? `최신 묶음 새 답변만 복사 (${fresh})` : "최신 묶음 새 답변만 복사";
   el("copyAll").disabled = !groups[0]?.rows.some(r => r.answer);
   el("list").innerHTML = groups.map(roundHtml).join("");
 }
@@ -256,14 +282,23 @@ async function readHandle() {
   fileStamp = file.lastModified;
   return parseFile(await file.text());
 }
-async function writeChange(doc, change) {
-  if (!handle) { overlay = { ...overlay, [doc]: { ...(overlay[doc] || {}), ...change } }; saveOverlay(); refresh(); return; }
+async function writeMany(changes) {
+  const docs = Object.keys(changes);
+  if (!handle) {
+    overlay = docs.reduce((acc, d) => ({ ...acc, [d]: { ...(acc[d] || {}), ...changes[d] } }), overlay);
+    saveOverlay(); refresh(); return;
+  }
   const fresh = await readHandle();
-  const next = change.deleted ? fresh.filter(r => keyOf(r) !== doc) : fresh.map(r => keyOf(r) === doc ? { ...r, ...change } : r);
+  const next = fresh.filter(r => !changes[keyOf(r)]?.deleted).map(r => changes[keyOf(r)] ? { ...r, ...changes[keyOf(r)] } : r);
   const writable = await handle.createWritable();
   await writable.write(JSON.stringify({ questions: next }, null, 2) + "\n");
   await writable.close();
   fileRows = next; fileStamp = (await handle.getFile()).lastModified; refresh();
+}
+const writeChange = (doc, change) => writeMany({ [doc]: change });
+async function markCopied(list) {
+  const todo = list.filter(r => r.copiedAnswer !== r.answer);
+  if (todo.length) await writeMany(Object.fromEntries(todo.map(r => [r._doc, { copiedAnswer: r.answer }])));
 }
 async function save(doc) {
   const r = find(doc); if (!r) return;
@@ -281,7 +316,7 @@ async function save(doc) {
 }
 async function remove(doc, kind) {
   try {
-    await writeChange(doc, kind === "q" ? { deleted: true } : { answer: "", choice: "", note: "", status: WAIT, answeredAt: "" });
+    await writeChange(doc, kind === "q" ? { deleted: true } : { answer: "", choice: "", note: "", status: WAIT, answeredAt: "", copiedAnswer: "" });
     toast(kind === "q" ? "질문을 지웠습니다" : "답을 지웠습니다");
   } catch (e) { toast("지우지 못했습니다"); }
   confirming = null; render();
@@ -333,10 +368,7 @@ el("tabs").addEventListener("click", e => {
   try { localStorage.setItem(STORE_KEY, active); } catch (err) { /* 저장 불가 무시 */ }
   render();
 });
-el("copyAll").addEventListener("click", () => {
-  const text = roundText(groupRounds(activeRows())[0] || { rows: [] });
-  if (text) copy(text); else toast("최신 묶음에 복사할 답이 없습니다");
-});
+el("copyAll").addEventListener("click", copyNew);
 el("list").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || b.tagName === "TEXTAREA") return;
   const doc = b.dataset.d, act = b.dataset.act;
@@ -345,10 +377,10 @@ el("list").addEventListener("click", e => {
   if (act === "copyRound") {
     const g = groupRounds(activeRows()).find(x => x.key === b.dataset.r);
     const text = g ? roundText(g) : "";
-    if (text) copy(text); else toast("이 묶음에 복사할 답이 없습니다");
+    if (text) copyAndMark(text, g.rows.filter(r => r.answer)); else toast("이 묶음에 복사할 답이 없습니다");
     return;
   }
-  if (act === "copy") { const r = find(doc); if (r) copy(copyLine(r)); return; }
+  if (act === "copy") { const r = find(doc); if (r) copyAndMark(copyLine(r), [r]); return; }
   if (act === "edit") { drafts[doc] = { ...drafts[doc], edit: true }; render(); return; }
   if (act === "askQ" || act === "askA") { confirming = { doc, kind: act === "askQ" ? "q" : "a" }; render(); return; }
   if (act === "no") { confirming = null; render(); return; }
