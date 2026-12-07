@@ -11,7 +11,7 @@
 
 ## 다음 할 일
 
-- 커밋 때 템플릿 12판 마무리: 커밋 뒤 `python3 skills/war-room/template-history/build.py` 결과를 함께 커밋 (upgrade.md 5절)
+- 없음
 
 ## 막힌 것
 
