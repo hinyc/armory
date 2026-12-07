@@ -4,6 +4,7 @@
 `claude plugin test .`는 mod(hooks) 테스트만 돌리고 파일·프로세스를 쓸 수 없어서 이 테스트는 따로 돌린다.
 옛 문구는 템플릿 9판까지의 3행이다 (8판 이하, 9판). 새 문구는 현재 템플릿에서 읽는다.
 """
+import json
 import os
 import subprocess
 import sys
@@ -47,6 +48,12 @@ def new_head(*template):
         return f.read().split('\n')[2]
 
 
+def template_version():
+    with open(os.path.join(SKILLS, 'war-room', 'template', 'config.json'), encoding='utf-8') as f:
+        return json.load(f)['templateVersion']
+
+
+TEMPLATE_VERSION = template_version()
 NEW_MANAGER = new_head('war-room', 'template', 'DECISIONS.md')
 NEW_COMMANDER = new_head('war-room-commander', 'template', 'commander', 'DECISIONS.md')
 
@@ -244,7 +251,7 @@ class Upgrade9To10Test(ScriptCase):
     def test_evaluator_model_kept_and_old_lines_dropped(self):
         wr = self.v9_project()
         checked = self.run_script('check', wr)
-        self.assertIn('templateVersion: 프로젝트 9 → 템플릿 10', checked.stdout)
+        self.assertIn(f'templateVersion: 프로젝트 9 → 템플릿 {TEMPLATE_VERSION}', checked.stdout)
         line = next(l for l in checked.stdout.split('\n') if l.startswith('roles/evaluator.md:'))
         self.assertIn('템플릿 부분 교체', line)
         self.assertIn('사용자 문장 0줄 옮김', line)
@@ -257,7 +264,7 @@ class Upgrade9To10Test(ScriptCase):
         self.assertNotIn('(a) 기능 점검이 실패해 재시도로 넘어갈 때', text)
         self.assertTrue(text.rstrip().endswith('- 우리 팀 평가 규칙'))
         self.assertNotIn('템플릿 반영 때 옮김', text)
-        self.assertIn('"templateVersion": 10', self.text(wr, 'config.json'))
+        self.assertIn(f'"templateVersion": {TEMPLATE_VERSION}', self.text(wr, 'config.json'))
 
     def test_apply_does_not_touch_gitignore(self):
         wr = self.v9_project()
@@ -270,6 +277,64 @@ class Upgrade9To10Test(ScriptCase):
         self.run_script('apply', wr)
         with open(gi, encoding='utf-8') as f:
             self.assertEqual(f.read(), 'node_modules/\n')
+
+
+class PlacesRoleHintTest(ScriptCase):
+    """템플릿 11: 롤 파일 `# 장소`로 옮길지 볼 PLACES 줄 알림 (세기만 한다. 줄도 롤 파일도 옮기지 않는다)."""
+    ROW_A = '- 디자인 가이드(가이드, 디자인 문서) · 문서 · 주소=https://example.com/guide, 도구=웹 · 화면 작업 전 · 2026-01-05'
+    ROW_B = '- 테스트 실행(테스트, 테스트 돌려) · 명령 · 실행=`npm test`, 실행위치=프로젝트 루트 · 코드를 고친 뒤 · 2026-01-05'
+    FRONTEND = '---\nname: frontend\ndescription: 화면을 맡는다\n---\n\n# 역할\n\n화면\n'
+
+    def places(self, *rows):
+        with open(os.path.join(SKILLS, 'war-room', 'template', 'PLACES.md'), encoding='utf-8') as f:
+            text = f.read()
+        marker = '## 파일·폴더\n\n* 없음'
+        self.assertIn(marker, text)
+        return text.replace(marker, '## 파일·폴더\n\n' + '\n'.join(rows)) if rows else text
+
+    def project_at(self, version, files):
+        cfg = f'{{"templateVersion": {version}, "maxAttempts": 1, "roles": {{"manager": true, "evaluator": true}}}}\n'
+        return self.project({'config.json': cfg, **files})
+
+    def hint(self, out):
+        return [l for l in out.split('\n') if '롤로 옮길지 볼 PLACES 줄' in l]
+
+    def test_check_and_apply_report_count_of_rows_and_user_roles(self):
+        wr = self.project_at(10, {'PLACES.md': self.places(self.ROW_A, self.ROW_B),
+                                  'roles/frontend.md': self.FRONTEND})
+        checked = self.run_script('check', wr)
+        self.assertEqual(len(self.hint(checked.stdout)), 1, checked.stdout)
+        self.assertIn('롤로 옮길지 볼 PLACES 줄 2개 (사용자 롤 1개', checked.stdout)
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout)
+        self.assertIn('롤로 옮길지 볼 PLACES 줄 2개 (사용자 롤 1개', applied.stdout)
+
+    def test_script_does_not_move_rows_or_touch_user_role(self):
+        wr = self.project_at(10, {'PLACES.md': self.places(self.ROW_A), 'roles/frontend.md': self.FRONTEND})
+        self.run_script('apply', wr)
+        self.assertEqual(self.text(wr, 'roles/frontend.md'), self.FRONTEND)
+        self.assertIn(self.ROW_A, self.text(wr, 'PLACES.md').split('\n'))
+
+    def test_no_hint_without_user_role(self):
+        wr = self.project_at(10, {'PLACES.md': self.places(self.ROW_A)})
+        self.assertEqual(self.hint(self.run_script('check', wr).stdout), [])
+
+    def test_manager_and_evaluator_files_are_not_user_roles(self):
+        wr = self.project_at(10, {'PLACES.md': self.places(self.ROW_A),
+                                  'roles/manager.md': '---\nname: manager\n---\n\n# 프로젝트별 규칙\n',
+                                  'roles/evaluator.md': '---\nname: evaluator\n---\n\n# 프로젝트별 규칙\n'})
+        self.assertEqual(self.hint(self.run_script('check', wr).stdout), [])
+
+    def test_no_hint_without_data_rows(self):
+        wr = self.project_at(10, {'PLACES.md': self.places(), 'roles/frontend.md': self.FRONTEND})
+        self.assertEqual(self.hint(self.run_script('check', wr).stdout), [])
+
+    def test_no_hint_when_project_already_at_template_version(self):
+        wr = self.project_at(TEMPLATE_VERSION, {'PLACES.md': self.places(self.ROW_A),
+                                                'roles/frontend.md': self.FRONTEND})
+        checked = self.run_script('check', wr)
+        self.assertEqual(checked.returncode, 1, checked.stdout)
+        self.assertEqual(self.hint(checked.stdout), [])
 
 
 if __name__ == '__main__':

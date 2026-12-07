@@ -16,6 +16,9 @@ war-room/PLACES.md의 옛 머리말(첫 `## ` 앞의 `>` 줄과 `<!-- -->` 주�
 바꾸고, 사용자가 고친 줄이 섞여 있으면 바꾸지 않고 그 줄을 보인다. 데이터 줄은 그대로 두고 옛 `- 없음`만 `* 없음`으로 바꾼다.
 옛 형식 데이터 줄(위치 칸에 `키=`가 없거나 종류가 새 종류 이름이 아닌 줄)은 고치지 않고 "새 형식으로 고칠 줄"로 보인다
 (고치는 것은 매니저다. 종료 코드에 영향 없음).
+프로젝트 templateVersion이 11 미만이고 사용자 롤 파일(manager·evaluator 밖)과 PLACES.md 데이터 줄이 있으면 check·apply가
+"롤로 옮길지 볼 PLACES 줄 n개" 알림 한 줄만 보인다 (어느 줄을 어느 롤 `# 장소`로 옮길지는 스크립트가 판단하지 않는다.
+매니저가 사용자 확인을 받고 옮긴다. references/upgrade.md 3절 4번).
 war-room/DECISIONS.md·commander/DECISIONS.md의 3행(머리말)이 옛 템플릿 문구와 글자 그대로 같으면 새 템플릿 3행으로 그 줄만 바꾼다.
 이미 새 문구면 그대로 두고, 다르면(사용자가 고침) 바꾸지 않고 "그대로 둠"으로 보이고, 파일이 없으면 건너뛴다. 결정 항목은 건드리지 않는다.
 종료 코드: 0 정상, 1 반영할 것 없음(버전 같음, places는 옮길 것 없음), 2 프로젝트가 더 새 버전,
@@ -178,6 +181,8 @@ PLACES_TITLES = ('# 장소 목록', '# 감독 장소 목록')
 # 새 형식 줄의 종류 이름 (PLACES.md `## 줄 형식`·`## 종류별 위치 규격`)
 PLACES_KINDS = ('파일', '폴더', '저장소', '이슈', 'PR', '지라', '지라티켓', '문서', '명령')
 PLACES_NONE = ('- 없음', '* 없음')
+# 롤 파일 `# 장소` 절이 생긴 템플릿 판. 이보다 낮은 프로젝트만 "롤로 옮길지 볼 줄" 알림을 받는다
+PLACES_ROLE_SINCE = 11
 
 
 def place_plain(lines):
@@ -303,6 +308,18 @@ def place_key(line):
 def place_date(line):
     last = line.split(' · ')[-1].strip()
     return last if re.fullmatch(r'\d{4}-\d{2}-\d{2}', last) else ''
+
+
+def places_role_hint(wr, pv):
+    """(롤로 옮길지 볼 PLACES 데이터 줄 수, 사용자 롤 파일 수) 또는 None. 세기만 한다 (판단·이동은 매니저)."""
+    path = os.path.join(wr, PLACES)
+    roles_dir = os.path.join(wr, 'roles')
+    if pv >= PLACES_ROLE_SINCE or not os.path.exists(path) or not os.path.isdir(roles_dir):
+        return None
+    users = [f for f in os.listdir(roles_dir)
+             if f.endswith('.md') and os.path.splitext(f)[0] not in ROLES]
+    rows = place_rows(read(path))
+    return (len(rows), len(users)) if rows and users else None
 
 
 def places_plan(wr):
@@ -620,6 +637,7 @@ def plan(wr):
 
     p['root'] = os.path.dirname(os.path.abspath(wr))
     p['places'] = places_plan(wr)
+    p['places_role'] = places_role_hint(wr, p['pv'])
     p['decisions'] = decisions_plan(wr)
     return p
 
@@ -647,6 +665,10 @@ def report(p):
     print(f"STATUS.md: 절 추가 {len(p['status_add'])}개, 절 제목 설명 갱신 {len(p['status_retitle'])}개"
           + (', 머리말 설명 갱신' if p['status_header'] else ''))
     places_report(p['places'])
+    if p['places_role']:
+        n, m = p['places_role']
+        print(f'PLACES.md: 롤로 옮길지 볼 PLACES 줄 {n}개 (사용자 롤 {m}개. 스크립트는 옮기지 않는다. '
+              '매니저가 사용자 확인을 받고 옮긴다: references/upgrade.md 3절 "장소 롤 이전")')
     decisions_report(p['decisions'])
     if p['moves']:
         print('옮길 사용자 문장 (--drop 번호로 뺄 수 있음):')
