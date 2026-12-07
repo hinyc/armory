@@ -2,6 +2,12 @@
 
 > 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. 지금 유효한 결정만 둔다. 새 항목은 위에 추가한다. 쓰기 전에 같은 주제 항목을 제목으로 1차 비교하고, 걸린 후보만 haiku 에이전트로 내용을 비교한다 (war-room 스킬 `references/state-docs.md` 6절). 전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, 조건이 달라 둘 다 맞는 항목은 `- 상황: <조건> → <결정>` 줄로 나눠 한 항목에 적고, 같은 주제로 이어진 항목은 하나로 합친다. 남은 항목에 과거 결정·대체 이력을 쓰지 않고, 옛 내용은 `git log -p`로 찾는다. 지운 항목을 가리키는 문장은 고친다. `점검할 결정`에 걸린 항목은 점검이 끝날 때까지 지우지 않는다.
 
+## 2026-12-07 · 이 레포 war-room/은 템플릿 12판까지 반영된 상태다
+- 결정: config templateVersion은 12다. 반영 때 사용자 문장은 `# 프로젝트별 규칙` 절로 옮기고 옛 템플릿 문장만 버린다. roles/evaluator.md의 `model: sonnet` 줄은 보존되지만 실행은 haiku다. armory 원격·push 계정 전환 장소 두 줄은 release만 쓰므로 roles/release.md `# 장소`에 둔다. release 롤은 준비(커밋 없음)와 승인 뒤 릴리즈 두 단계로 일한다.
+- 이유: 템플릿을 반영해야 스킬 규칙과 프로젝트 파일이 어긋나지 않는다. 장소 두 줄을 release로 옮긴 것은 사용자가 정했다.
+- 정한 사람: 사용자
+- 영향: war-room/config.json, war-room/roles/{manager,evaluator,release}.md, war-room/PLACES.md
+
 ## 2026-12-07 · question-board는 질문을 올린 시점별 묶음으로 나누고, 복사는 최신 묶음만 한다
 - 결정: 질문을 한 번 올릴 때마다 레코드에 같은 `round`(묶음 ID)·`roundAt`(올린 시각)을 넣고, 세션 탭 안에서 묶음별로 보여 준다 (최신 위). 위쪽 복사 버튼은 최신 묶음 답만, 묶음마다 그 묶음 답만 복사한다. 답 읽기도 최신(또는 지정) 묶음만 읽는다. 감독 전용 분기 없이 모든 탭에 같다. `round`가 없는 옛 레코드는 한 묶음으로 보인다.
 - 이유: 감독 탭으로만 묶으면 전체 복사 때 이전 질문·답이 계속 다시 전달된다 (사용자).
@@ -48,12 +54,6 @@
 - 이유: evaluator를 매번 돌리면 토큰·시간이 크고 작은 일에도 돌아 낭비라서, 기능 이상은 unit·e2e 테스트로 대신하고 "잘 안 되고 오래 걸릴 때 지금 하는 게 의도와 다른 건 아닌지"만 중간에 확인한다 (사용자 요청). 판단 범위가 한 줄 의도 확인이라 haiku로 충분하다. upgrade가 롤 파일 model을 보존하므로 기존 설치도 싸도록 롤 파일 model 대신 haiku로 띄운다. 중간 점검은 진행 파일을 쓰지 않아 띠가 뜰 일이 없다. 오래 걸리는 명령은 구현 측 출력을 근거로 쓰지 않으려고 구현 롤 대신 매니저가 돌린다. 문서를 나눈 것은 매니저가 일마다 읽는 문서와 에이전트 수가 비용의 대부분이라서다. 대신 명령으로 못 잡는 문제와 릴리즈 노트는 따로 보는 눈이 없다.
 - 정한 사람: 사용자 (재정의·문서 구성 추천안·줄이고 묶기), 매니저·skill-author (세부)
 - 영향: skills/war-room/SKILL.md 배정 6번·등급 표, references/{verify,evaluation,grade,retry,eval-edge,multi-session}.md, war-room-commander SKILL.md, agents/evaluator.md, template/roles/evaluator.md, template/commander/{commander.md,roles/tpm.md,roles/pm.md}
-
-## 2026-12-04 · 이 레포 war-room/은 템플릿 11판까지 반영된 상태다
-- 결정: config templateVersion은 11이다. 반영 때 사용자 문장은 `# 프로젝트별 규칙` 절로 옮기고 옛 템플릿 문장만 버린다. roles/evaluator.md의 `model: sonnet` 줄은 보존되지만 실행은 haiku다. armory 원격·push 계정 전환 장소 두 줄은 release만 쓰므로 roles/release.md `# 장소`에 둔다. release 롤은 준비(커밋 없음)와 승인 뒤 릴리즈 두 단계로 일한다.
-- 이유: 템플릿을 반영해야 스킬 규칙과 프로젝트 파일이 어긋나지 않는다. 장소 두 줄을 release로 옮긴 것은 사용자가 정했다.
-- 정한 사람: 사용자
-- 영향: war-room/config.json, war-room/roles/{manager,evaluator,release}.md, war-room/PLACES.md
 
 ## 2026-12-04 · STATUS는 지금 상태만 담고 끝난 일은 지운다 (커밋·push·릴리즈 기록도 적지 않는다)
 - 결정: STATUS.md에는 `## 최근 완료` 절과 크기 상한이 없다. 일이 끝나면 진행 중 줄을 지우고 완료 기록을 남기지 않는다. 다음 할 일·막힌 것·점검할 결정·롤 후보도 처리되면 지우고, 다시 문제가 되면 새로 적는다. 지난 기록은 git log와 archive에서 찾는다. 하 등급 직접 처리의 등급·파일 수는 사용자 보고에 적는다. 기존 프로젝트의 옛 최근 완료 항목은 템플릿 반영 때 달별 `war-room/archive/STATUS-YYYY-MM.md`로 옮긴다 (날짜 없으면 처리한 달). 커밋·push·태그·릴리즈 결과(해시·URL·"릴리즈됨")는 STATUS 어느 절에도 적지 않고, 그 기록이나 진행 줄 삭제만 하려고 따로 커밋하지 않는다 (예외: 릴리즈 실패는 실제 결과로 고친다).
