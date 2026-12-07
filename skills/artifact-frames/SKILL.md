@@ -1,13 +1,13 @@
 ---
 name: artifact-frames
-description: Use BEFORE publishing any claude.ai artifact, page or Claude Docs document (publish_version, publish_files, Docs create) — every time, so the design stays the same across artifacts. Picks one of five fixed frames (screen spec, feature spec, checklist, status board, report/comparison) and fills its skeleton instead of designing from scratch. Triggers include "아티팩트로 만들어줘", "페이지로 올려줘", "화면설계서 아티팩트", "기능설계서", "점검표", "체크리스트 페이지", "현황판", "현황 페이지", "보고서 아티팩트로", "비교 문서", "프레임", "디자인 통일".
+description: Use BEFORE publishing any claude.ai artifact, page or Claude Docs document (publish_version, publish_files, Docs create) — every time, so the design stays the same across artifacts. Picks one of six fixed frames (screen spec, feature spec, checklist, status board, commander board, report/comparison) and fills its skeleton instead of designing from scratch. Triggers include "아티팩트로 만들어줘", "페이지로 올려줘", "화면설계서 아티팩트", "기능설계서", "점검표", "체크리스트 페이지", "현황판", "현황 페이지", "감독 판", "진행판", "지휘 보드", "작업 세션 현황", "보고서 아티팩트로", "비교 문서", "프레임", "디자인 통일".
 ---
 
 # 아티팩트 프레임
 
 아티팩트마다 디자인이 달라 번잡해지지 않게, 유형별 **프레임**(구조 규칙 + 바로 복사하는 골격)을 정해 두고 그대로 따른다. 새 아티팩트를 올리기 전에 이 스킬을 먼저 읽는다.
 
-프레임 5개와 파일:
+프레임 6개와 파일:
 
 | id | 용도 | 규칙 | 골격 |
 |---|---|---|---|
@@ -15,6 +15,7 @@ description: Use BEFORE publishing any claude.ai artifact, page or Claude Docs d
 | `feature-spec` | 기능설계서 (Docs) | `references/frames/feature-spec.md` | `references/frames/feature-spec.skeleton.md` (대체 `feature-spec.html`) |
 | `checklist` | 점검표 | `references/frames/checklist.md` | `references/frames/checklist.html` |
 | `status-board` | 현황 보드 | `references/frames/status-board.md` | `references/frames/status-board.html` |
+| `commander-board` | 감독 진행판 | `references/frames/commander-board.md` | `references/frames/commander-board.html` |
 | `report` | 보고서·비교 분석 | `references/frames/report.md` | `references/frames/report.html` |
 
 공통 디자인 토큰은 `references/base.css` 하나다. 모든 HTML 골격이 같은 내용을 `BASE` 블록으로 품고 있다.
@@ -38,6 +39,7 @@ description: Use BEFORE publishing any claude.ai artifact, page or Claude Docs d
 | 기능설계서, 기능 설계, 구조·API·결정을 한 기능 단위로 정리 | `feature-spec` |
 | 점검표, 체크리스트, 확인 목록, 검토 목록, 항목마다 체크 | `checklist` |
 | 현황, 진행 상황, 현황판, 지금 어디까지, 직접 할 일 정리 | `status-board` |
+| 감독 판, 진행판, 지휘 보드, 작업 세션 현황, 세션별 진행, 막힌 구간·질문 대기 한눈에 | `commander-board` |
 | 보고서, 리포트, 테스트 결과, 비교, 분석, 조사 결과, 선택지 비교 | `report` |
 
 신호가 둘 이상 걸리거나 하나도 안 걸리면 아래 순서로 판정한다.
@@ -46,9 +48,10 @@ description: Use BEFORE publishing any claude.ai artifact, page or Claude Docs d
    - 화면을 만들거나 검수한다 → `screen-spec`
    - 기능을 구현·검토한다 → `feature-spec`
    - 항목마다 확인 표시를 한다 → `checklist`
+   - 여러 작업 세션을 지휘하며 세션별 진행·막힌 곳·사용자 답 대기를 본다 → `commander-board`
    - 다음 행동·결정을 정한다 → `status-board` (진행 상태가 중심일 때) 또는 `report` (선택지 비교·판정이 중심일 때)
    - 결과를 읽고 판단한다 → `report`
-2. 그래도 둘로 갈리면 구조가 더 구체적인 쪽을 고른다. 순서는 `screen-spec` > `feature-spec` > `checklist` > `status-board` > `report`. 되돌리기 쉬우니 묻지 않고 고른 뒤 최종 보고에 "정한 것: 프레임 `<id>` (이유 한 줄)"을 쓴다.
+2. 그래도 둘로 갈리면 구조가 더 구체적인 쪽을 고른다. 순서는 `screen-spec` > `feature-spec` > `checklist` > `commander-board` > `status-board` > `report`. `status-board`와 `commander-board`가 갈리면 세션·이슈·지시가 여럿이고 감독이 보는 판이면 `commander-board`, 한 작업의 현황이면 `status-board`. 되돌리기 쉬우니 묻지 않고 고른 뒤 최종 보고에 "정한 것: 프레임 `<id>` (이유 한 줄)"을 쓴다.
 3. 한 요청에 두 유형이 섞이면(예: 현황 + 점검 항목) 주된 프레임 하나만 쓴다. 다른 쪽 내용은 그 프레임 안에서 표나 카드로 넣고, 다른 골격을 합치지 않는다.
 4. 어느 프레임에도 안 맞으면 프레임 없이 **공통 규칙**만 적용한다 (아래 2절). 골격은 `report.html`에서 BASE 블록과 머리(`.doc-head`)만 가져온다. 이 경우 최종 보고에 "맞는 프레임 없음 → 공통 규칙만"이라고 쓴다.
 
@@ -70,6 +73,8 @@ description: Use BEFORE publishing any claude.ai artifact, page or Claude Docs d
 - **서버 규칙(어기지 않는다)**: 한 페이지는 `<!DOCTYPE html>`로 시작하는 완전한 HTML. 외부 스크립트·글꼴은 허용 목록(cdnjs 등)만이고 이 프레임은 외부 자원을 쓰지 않는다. 이미지는 `data:`/`blob:` 또는 함께 올린 파일. `alert` `confirm` `print` 다운로드 버튼을 쓰지 않는다. 브라우저 저장 기능은 읽기·쓰기 모두 `try/catch`로 감싼다. 해시는 `#이름` 형식만. 첫 화면에서 모든 내용이 보여야 한다(스크롤·클릭 후 나타나는 내용 금지).
 
 ## 3. 만드는 절차
+
+**작성은 sonnet 에이전트가 한다.** 아티팩트(웹 페이지·Docs 문서)는 매니저·메인 세션이 직접 쓰지 않는다 (이 규칙은 프레임 밖 모든 아티팩트에 적용된다. `war-room`·`question-board` 스킬 참고). 2번까지(프레임 고르기)를 마친 뒤 Agent 도구로 `model: sonnet` 에이전트를 띄워 3~6번을 맡기고, 프롬프트에 프레임 규칙·골격 경로, 채울 내용(사실·숫자·출처), 작업 폴더, `title`·`icon`을 넘긴다. 7번은 에이전트가 돌려준 링크로 메인이 한다.
 
 1. 이 세션에서 처음 올리면 아티팩트 서버의 `guide`(pages, design 토픽)를 읽는다. 서버 규칙이 이 스킬과 다르면 서버 규칙이 먼저다. 저장·업로드·다른 사람과 공유되는 데이터가 필요하면 `describe_capabilities`를 먼저 부른다.
 2. 1절로 프레임을 정하고 맨 위 표의 규칙 파일을 읽는다.
@@ -107,7 +112,8 @@ description: Use BEFORE publishing any claude.ai artifact, page or Claude Docs d
 
 - `screen-spec` 스킬: 실행 중인 웹 앱을 Playwright로 찍어 화면설계서 HTML을 **자동 생성**한다. 앱을 띄울 수 있고 캡처를 뽑아야 하면 그 스킬을 쓴다(그 결과물의 모양이 이 프레임 `screen-spec`과 같다). 앱이 없거나 손으로 쓴 화면설계서, 이미 있는 이미지를 묶는 경우만 이 프레임으로 쓴다. 생성된 문서를 아티팩트로 올리라고 하면 만든 HTML을 그대로 올린다(프레임으로 다시 짜지 않는다).
 - `status-dashboard` 스킬: 로컬 폴더의 JSON을 AI가 계속 고치고 사람이 HTML로 보는 **상시 대시보드**다. 계속 갱신할 추적 문서면 그 스킬, 그 시점의 현황을 한 장으로 올리는 스냅샷이면 이 프레임 `status-board`다.
-- `question-board` 스킬: 질문 보드 페이지는 그 스킬의 템플릿이 맡는다. 프레임을 적용하지 않는다.
+- `question-board` 스킬: 질문 보드 페이지는 그 스킬의 템플릿이 맡는다. 프레임을 적용하지 않는다. `commander-board`는 그 보드의 링크·질문 개수·제목만 `확인 필요` 절에 옮긴다.
+- `war-room-commander` 스킬: 지휘 보드 `war-room/COMMAND.md`가 원본이고 `commander-board`는 그 스냅샷이다. 보드 필드 이름을 맞출 뿐 보드를 고치지 않는다.
 - `issue-writer` 스킬: 이슈·티켓 본문 작성이라 대상이 아니다.
 
 ## 6. 사용자 피드백이 오면 어느 파일을 고치나

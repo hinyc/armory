@@ -11,7 +11,7 @@
 
 ## 다음 할 일
 
-- artifact-frames 사용 피드백은 SKILL.md 6절 표대로 반영
+- artifact-frames 사용 피드백(commander-board 디자인 포함)은 SKILL.md 6절 표대로 반영
 - 커밋 전 STATUS 규칙(state-docs.md 5절·verify.md 5절) 보완 후보: 실패 원복을 "미리 고친 부분만"으로 좁히기 (커밋 전부터 있던 STATUS 변경 보존, push 단계 실패 때 `git revert`가 릴리즈 커밋까지 되돌리지 않게)
 - 질문 보드 규칙 후속 후보: 템플릿 roles/manager.md에 한 줄 추가(templateVersion 올림, template-dev), 감독 지정 때 목표·위임 질문도 보드로 받을지 사용자 결정
 
