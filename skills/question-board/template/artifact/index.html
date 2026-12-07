@@ -37,7 +37,12 @@ button.btn:focus-visible,.tab:focus-visible,textarea:focus-visible,.opt input:fo
 button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 button.danger{color:var(--accInk)}
 button.btn:disabled{opacity:.5;cursor:default}
-.list{display:grid;gap:12px}
+.list{display:grid;gap:28px}
+.round{display:grid;gap:12px}
+.rhead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.rname{font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px}
+.latest{background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px}
+.rmeta{color:var(--mute);font-size:13px;margin-right:auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
 .card.wait{border-left:4px solid var(--acc)}
 .card.done{opacity:.86}
@@ -77,7 +82,7 @@ textarea{width:100%;min-height:84px;margin-top:10px;padding:10px 12px;border:1px
   <nav class="tabs" id="tabs" role="tablist" aria-label="세션"></nav>
   <div class="bar" id="bar" hidden>
     <span class="meta" id="meta"></span>
-    <button class="btn" id="copyAll" type="button">이 탭 답변 전체 복사</button>
+    <button class="btn" id="copyAll" type="button">최신 묶음 답변만 복사</button>
   </div>
   <section class="list" id="list"><div class="empty">질문을 불러오는 중입니다.</div></section>
 </div>
@@ -121,6 +126,23 @@ function sorted(list) {
     return String(a.createdAt || "").localeCompare(String(b.createdAt || "")) || String(a.id).localeCompare(String(b.id));
   });
 }
+// 묶음(round): 한 번 올릴 때 정해지는 질문 묶음. 레코드의 round(묶음 ID)·roundAt(올린 시각)으로 나눈다.
+// round가 없는 옛 레코드는 키 ""인 하나의 묶음이 된다.
+const ts = iso => { const t = Date.parse(iso); return isNaN(t) ? 0 : t; };
+function groupRounds(list) {
+  const map = new Map();
+  for (const r of list) {
+    const key = r.round ? String(r.round) : "";
+    map.set(key, [...(map.get(key) || []), r]);
+  }
+  return [...map.entries()].map(([key, rs]) => {
+    const times = rs.map(r => r.roundAt || r.createdAt || "").filter(t => ts(t) > 0).sort((a, b) => ts(a) - ts(b));
+    return { key, rows: rs, at: times[0] || "" };
+  }).sort((a, b) => ts(b.at) - ts(a.at) || b.key.localeCompare(a.key));
+}
+function roundText(g) {
+  return sorted(g.rows).filter(r => r.answer).map(copyLine).join("\n\n");
+}
 function copyLine(r) {
   return `[${r.session}] ${r.id} ${r.title || ""}\n답: ${r.answer || "(미답)"}`;
 }
@@ -157,13 +179,22 @@ function cardHtml(r) {
     <textarea id="t-${esc(r._doc)}" data-act="note" data-d="${esc(r._doc)}" placeholder="${r.options?.length ? "덧붙일 말 (선택)" : "답을 적어 주세요"}">${esc(note)}</textarea>`}
     <div class="acts">
       ${editing ? `<button class="btn pri" type="button" data-act="save" data-d="${esc(r._doc)}" ${b ? "disabled" : ""}>${b ? "저장 중…" : "답 저장"}</button>` : `<button class="btn" type="button" data-act="edit" data-d="${esc(r._doc)}">답 고치기</button>`}
-      <button class="btn" type="button" data-act="copy" data-d="${esc(r._doc)}" ${r.answer ? "" : "disabled"}>답변 복사</button>
+      <button class="btn" type="button" data-act="copy" data-d="${esc(r._doc)}" ${r.answer ? "" : "disabled"}>이 질문 답 복사</button>
       ${done ? `<button class="btn danger" type="button" data-act="askA" data-d="${esc(r._doc)}">답 지우기</button>` : ""}
       <button class="btn danger" type="button" data-act="askQ" data-d="${esc(r._doc)}">질문 삭제</button>
     </div>
     ${confirmHtml(r)}
     <div class="foot">${esc(r.project || "")}${r.project ? " · " : ""}올림 ${esc(fmt(r.createdAt))}</div>
   </article>`;
+}
+function roundHtml(g, idx) {
+  const w = g.rows.filter(r => (r.status || WAIT) === WAIT).length;
+  const name = g.key ? (g.at ? `${fmt(g.at)} 올림` : g.key) : "묶음 정보 없음 (옛 질문)";
+  const none = g.rows.some(r => r.answer) ? "" : "disabled";
+  return `<section class="round"><div class="rhead"><span class="rname">${idx === 0 ? `<span class="latest">최신</span>` : ""}${esc(name)}</span>
+    <span class="rmeta">대기 ${w} · 처리 ${g.rows.length - w}</span>
+    <button class="btn" type="button" data-act="copyRound" data-r="${esc(g.key)}" ${none}>이 묶음 답변만 복사</button></div>
+    ${sorted(g.rows).map(cardHtml).join("")}</section>`;
 }
 function render() {
   const typing = document.activeElement?.tagName === "TEXTAREA";
@@ -175,13 +206,15 @@ function render() {
   const waitAll = rows.filter(r => (r.status || WAIT) === WAIT).length;
   el("sum").innerHTML = rows.length ? `대기 <b>${waitAll}</b> · 전체 ${rows.length}` : "질문 없음";
   if (!active) { el("bar").hidden = true; el("list").innerHTML = `<div class="empty">아직 올라온 질문이 없습니다. 작업 세션이 질문을 올리면 여기에 탭이 생깁니다.</div>`; return; }
-  const mine = sorted(rows.filter(r => (r.session || "세션 없음") === active));
+  const mine = activeRows();
+  const groups = groupRounds(mine);
   const w = mine.filter(r => (r.status || WAIT) === WAIT).length;
   el("bar").hidden = false;
-  el("meta").textContent = `대기 ${w} · 처리 ${mine.length - w}`;
-  el("copyAll").disabled = !mine.some(r => r.answer);
-  el("list").innerHTML = mine.map(cardHtml).join("");
+  el("meta").textContent = `묶음 ${groups.length} · 대기 ${w} · 처리 ${mine.length - w}`;
+  el("copyAll").disabled = !groups[0]?.rows.some(r => r.answer);
+  el("list").innerHTML = groups.map(roundHtml).join("");
 }
+function activeRows() { return rows.filter(r => (r.session || "세션 없음") === active); }
 function find(doc) { return rows.find(r => r._doc === doc); }
 
 async function save(doc) {
@@ -216,14 +249,20 @@ el("tabs").addEventListener("click", e => {
   render();
 });
 el("copyAll").addEventListener("click", () => {
-  const mine = sorted(rows.filter(r => (r.session || "세션 없음") === active)).filter(r => r.answer);
-  copy(mine.map(copyLine).join("\n\n"));
+  const text = roundText(groupRounds(activeRows())[0] || { rows: [] });
+  if (text) copy(text); else toast("최신 묶음에 복사할 답이 없습니다");
 });
 el("list").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || b.tagName === "TEXTAREA") return;
   const doc = b.dataset.d, act = b.dataset.act;
   if (act === "pick") { drafts[doc] = { ...drafts[doc], choice: b.value }; return; }
   if (act === "save") return void save(doc);
+  if (act === "copyRound") {
+    const g = groupRounds(activeRows()).find(x => x.key === b.dataset.r);
+    const text = g ? roundText(g) : "";
+    if (text) copy(text); else toast("이 묶음에 복사할 답이 없습니다");
+    return;
+  }
   if (act === "copy") { const r = find(doc); if (r) copy(copyLine(r)); return; }
   if (act === "edit") { drafts[doc] = { ...drafts[doc], edit: true }; render(); return; }
   if (act === "askQ" || act === "askA") { confirming = { doc, kind: act === "askQ" ? "q" : "a" }; render(); return; }
