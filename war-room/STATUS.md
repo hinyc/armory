@@ -6,12 +6,13 @@
 
 ## 진행 중 (형식: `롤 · 작업 · 등급 · 시도 n/최대 · 남은 실패 기준 · 기준이 적힌 곳(계획·설계 문서 경로)`)
 
-- release · 릴리즈 진행 0.24.0 (artifact-frames, 질문 보드 규칙) · 상 · 시도 1/1 · 매니페스트 버전 일치, 원격 main 일치, 릴리즈 URL · verify.md 5절
+- 없음
 
 
 ## 다음 할 일
 
 - artifact-frames 사용 피드백은 SKILL.md 6절 표대로 반영
+- 커밋 전 STATUS 규칙(state-docs.md 5절·verify.md 5절) 보완 후보: 실패 원복을 "미리 고친 부분만"으로 좁히기 (커밋 전부터 있던 STATUS 변경 보존, push 단계 실패 때 `git revert`가 릴리즈 커밋까지 되돌리지 않게)
 - 질문 보드 규칙 후속 후보: 템플릿 roles/manager.md에 한 줄 추가(templateVersion 올림, template-dev), 감독 지정 때 목표·위임 질문도 보드로 받을지 사용자 결정
 
 ## 막힌 것
