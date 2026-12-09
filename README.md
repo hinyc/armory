@@ -1,6 +1,6 @@
 # armory
 
-개인 업무용 [Claude Code](https://docs.claude.com/en/docs/claude-code) 플러그인. 커밋·이슈 작성, 진행 관리, 화면설계서 생성, 롤 기반 에이전트 운영을 스킬로 묶었다.
+개인 업무용 [Claude Code](https://docs.claude.com/en/docs/claude-code) 플러그인. 커밋·이슈 작성, 진행 관리, 프로젝트 문서 관리, 화면설계서 생성, 롤 기반 에이전트 운영을 스킬로 묶었다.
 
 ```
 /plugin marketplace add hinyc/armory
@@ -32,6 +32,7 @@ gemini extensions update armory
 | [`question-band`](#question-band) | mod + skill | 입력창 위에 현재 질문 요약과 경과 시간 표시 | `/question-band` (전환) |
 | [`question-board`](#question-board) | skill | 질문 2개 이상을 세션별 탭 보드(아티팩트 또는 로컬 HTML)에 올리고 사용자 답을 읽어 옴 | "질문 보드", "보드로 물어봐", "답 확인" |
 | [`artifact-frames`](#artifact-frames) | skill | claude.ai 아티팩트를 올리기 전에 유형별 프레임 6개(화면설계서·기능설계서·점검표·현황 보드·감독 진행판·보고서) 중 하나를 골라 같은 디자인으로 채움 | "아티팩트로 만들어줘", "점검표 페이지", "현황판", "감독 판", "프레임" |
+| [`doc-keeper`](#doc-keeper) | skill | 아키텍처·설계서·회의록·결정사항·테스트 문서를 MD 원본으로 두고 HTML과 "지금 확인할 것" 허브를 생성, 상태·확정·정리 규칙 | "문서 정리", "문서 확정", "회의록 정리", "결정사항 기록", "테스트 항목" |
 
 스킬은 설명(description)에 맞는 요청이 오면 자동으로 쓰인다. 직접 부르려면 `/armory:<이름>`.
 
@@ -208,6 +209,33 @@ war-room/
 - 이미 올린 아티팩트를 프레임으로 갈아엎지 않고 사용자에게 묻는다. 슬라이드·디자인 캔버스·질문 보드는 대상이 아니다.
 - `screen-spec` 스킬이 만든 화면설계서와 `status-dashboard`의 상시 대시보드는 그 스킬을 쓰고, 이 스킬은 손으로 쓴 문서와 한 장짜리 스냅샷을 맡는다.
 
+## doc-keeper
+
+AI가 만드는 프로젝트 문서(아키텍처, 설계서, 회의록, 결정사항, 테스트 항목·시나리오, 진행 메모)를 사람이 다 읽지 않아도 되게 관리한다. 문서를 기준으로 삼을 것과 버릴 것으로 나누고, 사람이 지금 확인할 것만 허브 한 장에 모은다. 1단계는 로컬이다 (아티팩트 업로드는 아직 없다).
+
+```
+docs/
+├─ index.html  INDEX.md       # build가 만든 허브(사람)와 목록(AI)
+├─ architecture/ design/ decisions/ meetings/ tests/   # MD 원본 + 생성 HTML
+├─ memo/                      # AI 작업 메모 (MD만)
+├─ raw/                       # 초안·로그. git에서 빠지고 읽지 않음
+├─ archive/YYYY-MM/           # 정리로 옮겨진 문서
+└─ .doc-keeper.json           # 보관 일수·마지막 정리일·허브 연결 문서
+```
+
+- 원본은 Markdown이고 맨 위 메타데이터(`type`, `status`, `title`, `updated`, 3줄 요약 `tldr`)로 관리한다. HTML·허브·목록은 `scripts/docs.py`(python3 표준 라이브러리만)가 만든다.
+- 상태는 하나다: `draft → reviewed → final`, 끝나면 `archived`. AI가 만드는 문서는 draft이고, reviewed·final은 사용자가 말했을 때만 바꾼다. reviewed·final을 AI가 고치면(사용자가 시킨 수정 포함) 상태는 그대로 두고 `unconfirmed`에 바뀐 곳을 적어 허브 확인 목록에 올린다. 사용자가 "확인했어"라고 하면 지운다. AI는 final만 기준으로 삼는다.
+- 문서 제목과 파일 이름에 공백을 쓰지 않는다 (`주문_취소_설계`). check가 오류로 낸다.
+- 스킬을 부를 때마다 `sweep`으로 정리 대상(기간이 지난 raw, archived 문서)을 보고, 마지막 정리가 7일을 넘었으면 목록을 보여 주고 사용자가 승인한 뒤에만 지운다.
+
+| 명령 | 하는 일 |
+|---|---|
+| `docs.py check [DOCS_DIR]` | 메타데이터·3줄 요약·제목·테스트 표 검사 (오류면 종료 코드 1) |
+| `docs.py build [DOCS_DIR]` | 문서별 HTML, `index.html`, `INDEX.md` 생성 |
+| `docs.py sweep [DOCS_DIR] [--apply]` | 정리 대상 목록. `--apply`일 때만 지우고 옮김 |
+
+`status-dashboard`(이슈·작업 진행), `screen-spec`(실제 화면 기반 화면설계서, 여기서는 링크로만 연결), `war-room`(AI 작업 기록, 따로 둠)과 역할이 다르다.
+
 ---
 
 ## Repository layout
@@ -241,6 +269,9 @@ claude plugin validate .
 
 # mod 테스트
 claude plugin test .
+
+# doc-keeper 스크립트 테스트
+python3 -m unittest discover -s skills/doc-keeper/scripts
 ```
 
 - 스킬을 고친 뒤 열려 있는 세션에 반영하려면 `/reload-plugins`를 실행한다.

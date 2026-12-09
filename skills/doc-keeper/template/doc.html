@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- doc-keeper 문서 틀. docs.py build가 이중 중괄호 자리표시자를 채운다. 외부 자원·fetch 없음, file://로 열린다 -->
+<title>{{TITLE}}</title>
+<style>
+/* BASE:START */
+/* artifact-frames 공통 디자인 토큰과 부품. 골격 HTML의 BASE 블록은 이 파일과 같아야 한다 (sync-base.py).
+   고칠 때는 이 파일만 고치고 `python3 references/sync-base.py`로 골격에 퍼뜨린다. */
+:root{
+  /* 색: 중립 슬레이트 + 강조 하나(accent) + 의미색 4개(ok·warn·bad·wait). 의미색은 강조색과 따로 쓴다 */
+  --bg:#f6f7f9; --surface:#ffffff; --ink:#1c2330; --muted:#5d6778; --line:#dfe3ea; --sunken:#eef0f3;
+  --accent:#1f4e9c; --accent-soft:#e8eef9; --bar:#1c2330; --bar-ink:#ffffff;
+  --ok:#0f7b6c; --ok-soft:#e1f3ef; --warn:#a15c00; --warn-soft:#fdf0dc;
+  --bad:#b3261e; --bad-soft:#fbe7e5; --wait:#6b7280; --wait-soft:#eef0f3;
+  --focus:#f5b700;
+  /* 글꼴: 외부 글꼴을 불러오지 않는다 */
+  --font-body:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  /* 크기·간격·모서리: 이 값만 쓴다 */
+  --fs-s:12px; --fs-m:14px; --fs-l:17px; --fs-h2:22px; --fs-h1:26px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:40px;
+  --r-s:4px; --r-m:8px; --pill:999px;
+  --w:980px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f141b; --surface:#171e27; --ink:#e6ebf2; --muted:#9aa6b8; --line:#283240; --sunken:#1d2631;
+  --accent:#7aa7ec; --accent-soft:#1a2a45; --bar:#0b0f15; --bar-ink:#e6ebf2;
+  --ok:#4cc2ae; --ok-soft:#133029; --warn:#e8a547; --warn-soft:#352610;
+  --bad:#f08a82; --bad-soft:#3a1b19; --wait:#9ca3af; --wait-soft:#222b36; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141b; --surface:#171e27; --ink:#e6ebf2; --muted:#9aa6b8; --line:#283240; --sunken:#1d2631;
+  --accent:#7aa7ec; --accent-soft:#1a2a45; --bar:#0b0f15; --bar-ink:#e6ebf2;
+  --ok:#4cc2ae; --ok-soft:#133029; --warn:#e8a547; --warn-soft:#352610;
+  --bad:#f08a82; --bad-soft:#3a1b19; --wait:#9ca3af; --wait-soft:#222b36; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:var(--sp-5)}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-m)/1.6 var(--font-body)}
+a{color:var(--accent)}
+code{font:var(--fs-s) var(--font-mono);background:var(--sunken);padding:1px 6px;border-radius:var(--r-s);overflow-wrap:anywhere}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+/* 한 열 문서 틀 */
+.wrap{max-width:var(--w);margin:0 auto;padding:var(--sp-6) max(var(--sp-4),env(safe-area-inset-right)) calc(var(--sp-6) * 2) max(var(--sp-4),env(safe-area-inset-left));display:grid;gap:var(--sp-5)}
+/* 머리: 제목, 결론 한 줄(lede), 메타 줄 */
+.doc-head h1{margin:0 0 var(--sp-1);font-size:var(--fs-h1);line-height:1.25;text-wrap:balance}
+.lede{margin:var(--sp-2) 0 0;max-width:72ch}
+.meta{margin:var(--sp-3) 0 0;font-size:var(--fs-s);color:var(--muted);display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4)}
+/* 절 제목 */
+.section{display:grid;gap:var(--sp-4)}
+.section>h2,h2.sec{margin:0;font-size:var(--fs-h2);line-height:1.3;border-bottom:2px solid var(--ink);padding-bottom:var(--sp-2);text-wrap:balance}
+h3{margin:0;font-size:var(--fs-l);line-height:1.4}
+.no{color:var(--accent);margin-right:var(--sp-2);font-variant-numeric:tabular-nums}
+/* 카드 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:var(--sp-4)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:var(--sp-4)}
+.card h3{margin:0 0 var(--sp-2)}
+.card ul{margin:0;padding-left:1.2em}.card li{margin:var(--sp-1) 0}
+/* 상태 배지: 색은 의미 4개만. 글자도 함께 쓴다(색만으로 구분하지 않는다) */
+.badge{display:inline-block;font-size:var(--fs-s);font-weight:600;line-height:1.5;padding:0 var(--sp-2);border-radius:var(--pill);white-space:nowrap;background:var(--wait-soft);color:var(--wait)}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.badge.info{background:var(--accent-soft);color:var(--accent)}
+.badge.wait{background:var(--wait-soft);color:var(--wait)}
+.ok-t{color:var(--ok);font-weight:600}.warn-t{color:var(--warn);font-weight:600}.bad-t{color:var(--bad);font-weight:600}
+/* 칩(요구사항 번호, ID) */
+.chip{display:inline-block;font:600 var(--fs-s) var(--font-mono);padding:1px 7px;border-radius:var(--r-s);border:1px solid currentColor;background:var(--surface);color:var(--accent);text-decoration:none}
+/* 표: 가로로 넘치면 표 상자만 스크롤한다(.tbl-wrap) */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--line)}
+th{font-size:var(--fs-s);font-weight:600;color:var(--muted);background:var(--sunken);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+.kv th{width:9em;background:transparent;font-size:var(--fs-m);color:var(--muted);font-weight:500}
+/* 안내 상자: 주의·확인 필요 */
+.callout{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r-m);background:var(--surface);padding:var(--sp-3) var(--sp-4)}
+.callout.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+.callout.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.callout.ok{border-left-color:var(--ok);background:var(--ok-soft)}
+.callout>:first-child{margin-top:0}.callout>:last-child{margin-bottom:0}
+/* 결론 상자: 한 문장 결론 먼저. 상태에 따라 ok·warn·bad를 붙인다 */
+.verdict{border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:var(--r-m);background:var(--surface);padding:var(--sp-4) var(--sp-5)}
+.verdict.ok{border-left-color:var(--ok)}.verdict.warn{border-left-color:var(--warn)}.verdict.bad{border-left-color:var(--bad)}
+.verdict p{margin:0}
+.verdict .headline{font-size:var(--fs-h2);font-weight:700;line-height:1.35;text-wrap:balance}
+.verdict .sub{margin-top:var(--sp-2);color:var(--muted);max-width:72ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--sp-4)}
+.note{font-size:13px;color:var(--muted)}
+/* 진행 막대 */
+.progress{height:8px;border-radius:var(--pill);background:var(--line);overflow:hidden}
+.progress>i{display:block;height:100%;background:var(--accent);width:var(--v,0%)}
+.progress.ok>i{background:var(--ok)}
+/* 필터 버튼 */
+.filters{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.filters button{font:inherit;font-size:var(--fs-s);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:var(--sp-1) var(--sp-3);border-radius:var(--pill);cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+/* 상단 막대(탭형 틀에서만 쓴다) */
+.topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:var(--sp-1);min-height:46px;padding:0 var(--sp-4);background:var(--bar);color:var(--bar-ink);overflow-x:auto}
+.topbar .brand{font-weight:700;margin-right:var(--sp-4);white-space:nowrap}
+.topbar a{color:inherit;opacity:.75;text-decoration:none;padding:6px var(--sp-3);border-radius:6px;font-weight:600;white-space:nowrap}
+.topbar a:hover,.topbar a.is-active{opacity:1;background:rgba(255,255,255,.14)}
+.topbar .right{margin-left:auto;font-size:var(--fs-s);opacity:.8;white-space:nowrap}
+/* 번호 할 일 목록 */
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-3);counter-reset:s}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:var(--sp-3);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:var(--sp-4)}
+.steps>li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--surface);display:grid;place-items:center;font-weight:700}
+.steps b{display:block;margin-bottom:var(--sp-1)}
+.choice{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-2)}
+.choice span{border:1px solid var(--line);border-radius:var(--r-m);padding:var(--sp-1) var(--sp-3);font-size:var(--fs-m)}
+@media (max-width:600px){.wrap{padding-top:var(--sp-5)}th,td{padding:var(--sp-2) var(--sp-3)}}
+@media print{.topbar,.filters{display:none!important}.card,tr{break-inside:avoid}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* BASE:END */
+/* doc-keeper 문서 부품: 토큰만 쓴다 */
+.back{font-size:var(--fs-s)}
+.tldr{display:grid;gap:var(--sp-2);margin:0}
+.tldr>div{display:grid;grid-template-columns:5em minmax(0,1fr);gap:var(--sp-3)}
+.tldr dt{color:var(--muted);font-weight:600}
+.tldr dd{margin:0}
+.body{display:grid;gap:var(--sp-3)}
+.body h2{margin:var(--sp-4) 0 0;font-size:var(--fs-h2);border-bottom:2px solid var(--ink);padding-bottom:var(--sp-2)}
+.body h3,.body h4,.body h5,.body h6{margin:var(--sp-3) 0 0;font-size:var(--fs-l)}
+.body p,.body ul,.body ol{margin:0}
+.body ul,.body ol{padding-left:1.4em}
+.body pre{margin:0;padding:var(--sp-3) var(--sp-4);background:var(--sunken);border-radius:var(--r-m);overflow-x:auto}
+.body pre code{padding:0;background:none}
+.body img{max-width:100%}
+.body hr{border:0;border-top:1px solid var(--line);width:100%}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="doc-head">
+    <a class="back" href="{{HUB_HREF}}">&larr; 문서_허브</a>
+    <h1>{{TITLE}}</h1>
+    <p class="meta"><span class="badge {{STATUS_BADGE}}">[{{STATUS_LABEL}}]</span><span>종류 {{TYPE}}</span><span>갱신 {{UPDATED}}</span><span><code>{{REL}}</code></span></p>
+  </header>
+  {{UNCONFIRMED}}
+  <section class="card" aria-label="3줄 요약">
+    <dl class="tldr">
+{{TLDR}}
+    </dl>
+  </section>
+  <article class="body">
+{{BODY}}
+  </article>
+</main>
+</body>
+</html>

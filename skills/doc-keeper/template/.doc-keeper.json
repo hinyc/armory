@@ -1,0 +1,7 @@
+{
+  "raw_retention_days": 14,
+  "sweep_interval_days": 7,
+  "last_sweep": "",
+  "artifact_url": "",
+  "links": []
+}
