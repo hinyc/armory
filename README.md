@@ -7,6 +7,18 @@
 /plugin install armory@armory
 ```
 
+## Gemini CLI 설치
+
+Gemini CLI 확장으로도 설치할 수 있다. 루트의 `gemini-extension.json`을 읽고 `skills/`의 스킬을 그대로 노출한다.
+
+```
+gemini extensions install https://github.com/hinyc/armory
+gemini extensions update armory
+```
+
+- 스킬만 제공한다. hooks 기반 mod(question-band 등)는 Claude Code 전용이라 Gemini에서는 동작하지 않는다.
+- 일부 스킬은 서브에이전트나 claude.ai 아티팩트 같은 Claude Code 전용 도구를 전제로 해서, Gemini에서는 그 단계가 동작하지 않을 수 있다.
+
 ## Contents
 
 | 이름 | 종류 | 한 줄 요약 | 트리거 예 |
