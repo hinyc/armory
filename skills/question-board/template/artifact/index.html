@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>질문 보드</title>
+<meta name="claude:search" content="작업 세션이 올린 질문에 답을 적고 복사해 가는 질문 보드. 세션별 탭에 묶음별 질문 카드가 나열되고, 답 저장·고치기·삭제와 답변 복사, 질문 카드를 눌러 고른 질문들의 답만 모아 복사하는 기능이 있다. 결재 서류함이나 Q&A 목록 같은 업무용 화면이다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -37,6 +38,10 @@ button.btn:focus-visible,.tab:focus-visible,textarea:focus-visible,.opt input:fo
 button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 button.danger{color:var(--accInk)}
 button.btn:disabled{opacity:.5;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.sel{width:18px;height:18px;margin:0;flex:none;align-self:center;accent-color:var(--acc);cursor:pointer}
+.sel:disabled{opacity:.4;cursor:default}
+.sel:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .list{display:grid;gap:28px}
 .round{display:grid;gap:12px}
 .rhead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line)}
@@ -46,6 +51,8 @@ button.btn:disabled{opacity:.5;cursor:default}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
 .card.wait{border-left:4px solid var(--acc)}
 .card.done{opacity:.86}
+.card.canpick{cursor:pointer}
+.card.picked{background:color-mix(in srgb,var(--acc) 7%,var(--card));box-shadow:0 0 0 1px var(--acc)}
 .top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
 .qid{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .title{font-weight:600;font-size:17px}
@@ -82,7 +89,11 @@ textarea{width:100%;min-height:84px;margin-top:10px;padding:10px 12px;border:1px
   <nav class="tabs" id="tabs" role="tablist" aria-label="세션"></nav>
   <div class="bar" id="bar" hidden>
     <span class="meta" id="meta"></span>
-    <button class="btn" id="copyAll" type="button">최신 묶음 새 답변만 복사</button>
+    <div class="btns">
+      <button class="btn" id="copySel" type="button" disabled>선택 복사 (0)</button>
+      <button class="btn" id="clearSel" type="button" disabled>선택 해제</button>
+      <button class="btn" id="copyAll" type="button">최신 묶음 새 답변만 복사</button>
+    </div>
   </div>
   <section class="list" id="list"><div class="empty">질문을 불러오는 중입니다.</div></section>
 </div>
@@ -94,7 +105,7 @@ const WAIT = "대기", DONE = "답함";
 const STORE_KEY = "question-board-tab";
 const el = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
-let db = null, rows = [], active = null, drafts = {}, confirming = null, renderLater = false, busy = {};
+let db = null, rows = [], active = null, drafts = {}, confirming = null, renderLater = false, busy = {}, picked = new Set();
 
 try { active = localStorage.getItem(STORE_KEY); } catch (e) { active = null; }
 
@@ -168,6 +179,33 @@ async function copyAndMark(text, list) {
   if (!(await copy(text))) return;
   try { await markCopied(list); } catch (e) { toast("복사는 했지만 복사 기록을 남기지 못했습니다"); }
 }
+// 선택 복사: 질문 카드(체크박스 또는 카드 빈 곳)로 고른 질문들의 답만 복사한다. 선택은 메모리에만 두고 탭을 바꾸면 비운다.
+function selectedRows() {
+  return sorted(activeRows()).filter(r => r.answer && picked.has(r._doc));
+}
+function updateSel() {
+  const count = selectedRows().length;
+  el("copySel").textContent = `선택 복사 (${count})`;
+  el("copySel").disabled = count === 0;
+  el("clearSel").disabled = count === 0;
+}
+function setPicked(doc, on) {
+  const next = new Set(picked);
+  if (on) next.add(doc); else next.delete(doc);
+  picked = next;
+  updateSel();
+}
+// 카드 빈 곳을 눌렀을 때만 선택을 바꾼다. 버튼·입력·링크·label, 글자 드래그 선택 중에는 건드리지 않는다.
+const CARD_SKIP = "button,input,textarea,select,a,label,summary,[data-act]";
+function toggleByCard(e) {
+  if (e.target.closest(CARD_SKIP)) return;
+  if (window.getSelection?.()?.toString()) return;
+  const card = e.target.closest(".card.canpick"); if (!card) return;
+  const box = card.querySelector(".sel"); if (!box || box.disabled) return;
+  box.checked = !box.checked;
+  card.classList.toggle("picked", box.checked);
+  setPicked(card.dataset.card, box.checked);
+}
 async function copyNew() {
   const g = groupRounds(activeRows())[0];
   const items = pendingCopy(sorted(g ? g.rows : []));
@@ -195,8 +233,9 @@ function cardHtml(r) {
   const note = drafts[r._doc]?.note ?? r.note ?? "";
   const editing = !done || drafts[r._doc]?.edit;
   const b = busy[r._doc];
-  return `<article class="card ${done ? "done" : "wait"}">
-    <div class="top"><span class="qid">${esc(r.id)}</span><span class="title">${esc(r.title)}</span><span class="st ${done ? "done" : "wait"}">${esc(done ? r.status : WAIT)}</span></div>
+  const can = Boolean(r.answer), on = can && picked.has(r._doc);
+  return `<article class="card ${done ? "done" : "wait"}${can ? " canpick" : ""}${on ? " picked" : ""}" data-card="${esc(r._doc)}">
+    <div class="top"><input class="sel" type="checkbox" data-act="sel" data-d="${esc(r._doc)}" aria-label="${esc(`${r.id} ${r.title || ""} 선택`.trim())}" ${can ? "" : "disabled"} ${on ? "checked" : ""}><span class="qid">${esc(r.id)}</span><span class="title">${esc(r.title)}</span><span class="st ${done ? "done" : "wait"}">${esc(done ? r.status : WAIT)}</span></div>
     ${r.question ? `<p class="q">${esc(r.question)}</p>` : ""}
     ${r.context ? `<p class="ctx">배경: ${esc(r.context)}</p>` : ""}
     ${done && !editing ? `<div class="ans"><small>답 · ${esc(fmt(r.answeredAt))}</small>${esc(r.answer)}</div>` : `${optionsHtml(r)}
@@ -239,6 +278,7 @@ function render() {
   el("copyAll").textContent = fresh ? `최신 묶음 새 답변만 복사 (${fresh})` : "최신 묶음 새 답변만 복사";
   el("copyAll").disabled = !groups[0]?.rows.some(r => r.answer);
   el("list").innerHTML = groups.map(roundHtml).join("");
+  updateSel();
 }
 function activeRows() { return rows.filter(r => (r.session || "세션 없음") === active); }
 function find(doc) { return rows.find(r => r._doc === doc); }
@@ -270,19 +310,29 @@ async function remove(doc, kind) {
     else await ref.update({ answer: "", choice: "", note: "", status: WAIT, answeredAt: "", copiedAnswer: "" });
     toast(kind === "q" ? "질문을 지웠습니다" : "답을 지웠습니다");
   } catch (e) { toast("지우지 못했습니다"); }
+  if (kind === "a" || kind === "q") setPicked(doc, false);
   confirming = null; render();
 }
 
 el("tabs").addEventListener("click", e => {
   const t = e.target.closest(".tab"); if (!t) return;
-  active = t.dataset.s; confirming = null;
+  active = t.dataset.s; confirming = null; picked = new Set();
   try { localStorage.setItem(STORE_KEY, active); } catch (err) { /* 저장 불가 무시 */ }
   render();
 });
 el("copyAll").addEventListener("click", copyNew);
+el("copySel").addEventListener("click", () => {
+  const chosen = selectedRows();
+  if (!chosen.length) { toast("선택한 답이 없습니다"); return; }
+  copyAndMark(chosen.map(r => copyLine(r)).join("\n\n"), chosen);
+});
+el("clearSel").addEventListener("click", () => { picked = new Set(); render(); });
 el("list").addEventListener("click", e => {
-  const b = e.target.closest("[data-act]"); if (!b || b.tagName === "TEXTAREA") return;
+  const b = e.target.closest("[data-act]");
+  if (!b) { toggleByCard(e); return; }
+  if (b.tagName === "TEXTAREA") return;
   const doc = b.dataset.d, act = b.dataset.act;
+  if (act === "sel") { b.closest(".card")?.classList.toggle("picked", b.checked); setPicked(doc, b.checked); return; }
   if (act === "pick") { drafts[doc] = { ...drafts[doc], choice: b.value }; return; }
   if (act === "save") return void save(doc);
   if (act === "copyRound") {
