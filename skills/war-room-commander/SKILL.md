@@ -158,7 +158,7 @@ war-room 프로젝트에 **감독(commander) 자리**를 만들고, 그 자리�
 
 ## 6. 보드 쓰는 규칙
 
-- 보드와 `war-room/commander/DECISIONS.md`·`LESSONS.md`·`TALLY.md`는 감독 롤 pm만 쓴다. 감독 세션 자신과 다른 세션은 쓰지 않는다. 장소 목록 `war-room/PLACES.md`와 롤 파일 `war-room/roles/<id>.md`의 `# 장소` 줄은 감독 세션에서는 pm이 쓰고, 작업 세션에서는 그 매니저가 쓴다. 적는 값·줄 형식·한 대상 한 줄·지우는 경우와 절차는 `PLACES.md` 운영·정리 규칙대로 한다 (사용자가 확인한 값만, 비밀은 적지 않는다. 도구로 상태가 확인된 줄은 pm이 지우고 감독이 사용자에게 한 줄 알린다. 요점은 `war-room` 스킬 `state-docs.md` 4절). 예외: 2·3·4절의 지정·새로 만들기·이어받기·해제 때 `## 감독 자리`·`## 자리 이력`은 그 요청을 받은 세션이 쓴다 (`세션 ID`는 그 세션이 직접 echo로 읽는다. 감독 롤 pm 같은 서브에이전트는 부모 id가 나오므로 쓰지 않는다).
+- 보드와 `war-room/commander/DECISIONS.md`·`LESSONS.md`·`TALLY.md`는 감독 롤 pm만 쓴다. 감독 세션 자신과 다른 세션은 쓰지 않는다. 무엇을 넣는지는 `war-room` 스킬 `state-docs.md` 0절을 따른다 (지금 작업에 영향을 주는 내용만, 같은 내용은 최신 것만. 이력은 git log·archive). 장소 목록 `war-room/PLACES.md`와 롤 파일 `war-room/roles/<id>.md`의 `# 장소` 줄은 감독 세션에서는 pm이 쓰고, 작업 세션에서는 그 매니저가 쓴다. 적는 값·줄 형식·한 대상 한 줄·지우는 경우와 절차는 `PLACES.md` 운영·정리 규칙대로 한다 (사용자가 확인한 값만, 비밀은 적지 않는다. 도구로 상태가 확인된 줄은 pm이 지우고 감독이 사용자에게 한 줄 알린다. 요점은 `war-room` 스킬 `state-docs.md` 4절). 예외: 2·3·4절의 지정·새로 만들기·이어받기·해제 때 `## 감독 자리`·`## 자리 이력`은 그 요청을 받은 세션이 쓴다 (`세션 ID`는 그 세션이 직접 echo로 읽는다. 감독 롤 pm 같은 서브에이전트는 부모 id가 나오므로 쓰지 않는다).
 - `war-room/commander/commander.md`의 `# 프로젝트별 규칙` 절과 `war-room/commander/roles/*.md`는 감독 쪽에서 사용자가 승인한 교훈 반영으로만 고치고, 그것도 pm이 쓴다. 감독은 승인 줄을 위임 프롬프트에 넣어 넘긴다 (5절). 승인 줄이 없으면 pm은 쓰지 않는다. 쓰기 권한이 있는 감독 롤은 pm 하나다.
 - 감독 쪽은 작업 세션 매니저의 `war-room/STATUS.md`·`war-room/DECISIONS.md`·`war-room/LESSONS.md`를 쓰지 않는다. 감독 쪽 결정·교훈은 이름이 같아도 항상 `war-room/commander/` 아래 파일이다. 예외: 2절 8단계에서 STATUS의 예전 형식 세션 줄을 한 번 지운다. `war-room/` 바로 아래 파일 중 `PLACES.md`와 롤 파일 `# 장소` 줄은 예외로 pm이 쓴다 (작업 세션과 같이 쓰는 목록이다).
 - 읽는 범위 (작업 세션은 `commander/` 파일과 보드를 쓰지 않는다)

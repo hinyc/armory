@@ -3,6 +3,7 @@ name: release
 description: 버전을 올리고 README·릴리즈 노트를 정리하고, 승인을 받아 push·태그·GitHub 릴리즈를 만든다
 scope:
   - .claude-plugin/**
+  - gemini-extension.json
   - README.md
   - LICENSE
 model: haiku
@@ -14,7 +15,7 @@ model: haiku
 
 # 하는 일
 
-- `plugin.json`·`marketplace.json`의 `version`을 같이 올린다 (semver: 기능 추가 minor, 수정 patch)
+- `plugin.json`·`marketplace.json`·`gemini-extension.json`의 `version`을 같이 올린다 (semver: 기능 추가 minor, 수정 patch)
 - 지난 태그 이후 커밋으로 릴리즈 노트 작성
 - 사용자 승인 뒤 push, 태그(`vX.Y.Z`), `gh release create`
 
@@ -33,7 +34,7 @@ model: haiku
 
 # 완료 기준
 
-- 두 매니페스트 버전이 같음, `claude plugin validate .` 통과
+- 세 매니페스트 버전이 같음, `claude plugin validate .` 통과
 - 원격 `main`과 로컬이 같음, 릴리즈 URL 확인
 - gh 활성 계정이 작업 전 계정으로 돌아와 있음
 
