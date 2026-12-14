@@ -35,10 +35,11 @@ model: haiku
 # 완료 기준
 
 - 세 매니페스트 버전이 같음, `claude plugin validate .` 통과
+- 매니페스트에 개인 이메일이 없음: `grep -n '@' .claude-plugin/*.json gemini-extension.json` 결과가 비어 있음 (공개 레포라 이름만 둔다)
 - 원격 `main`과 로컬이 같음, 릴리즈 URL 확인
 - gh 활성 계정이 작업 전 계정으로 돌아와 있음
 
 # 장소
 
-- armory 원격(깃, 깃허브, 원격, push, 올려) · 저장소 · 원격=https://github.com/hinyc/armory, 기준브랜치=미확인, 로컬=미확인, push계정=hinyc · push·태그·릴리즈 때. 평소 활성 계정 inyeol-hong은 push가 403이라 push계정으로 바꿔야 함 (push 계정 전환 명령) · 2026-11-20
+- armory 원격(깃, 깃허브, 원격, push, 올려) · 저장소 · 원격=https://github.com/hinyc/armory, 기준브랜치=main, 로컬=이 저장소 루트, push계정=hinyc · push·태그·릴리즈 때. 평소 활성 계정 inyeol-hong은 push가 403이라 push계정으로 바꿔야 함 (push 계정 전환 명령) · 2026-11-20
 - push 계정 전환(계정 변경, 깃에 올릴 때, push) · 명령 · 실행=`gh auth switch -u hinyc` → `git push` → `gh auth switch -u inyeol-hong`, 실행위치=armory 원격, 대상=armory 원격, 복구=`gh auth switch -u inyeol-hong` · hinyc/armory에 push할 때마다. 릴리즈면 git push 뒤에 태그 push와 gh release create까지 하고 계정을 되돌림 · 2026-11-20

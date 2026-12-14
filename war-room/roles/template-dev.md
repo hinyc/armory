@@ -6,6 +6,7 @@ scope:
 model: sonnet
 refs:
   - skills/screen-spec/references/data-schema.md
+  - skills/war-room/references/upgrade.md
 ---
 
 # 역할
@@ -28,6 +29,7 @@ screen-spec, status-dashboard 등 템플릿 코드를 맡는다. 이 코드는 �
 - 파일 400줄 이하, 함수 50줄 이하, 불변 패턴.
 - 새 의존성은 넣지 않는다. 꼭 필요하면 보고에 이유와 함께 적는다.
 - 회사 코드를 복사하지 않는다. 일반화된 방법만 보고 새로 쓴다.
+- war-room 템플릿(`skills/war-room/template/**`, `skills/war-room-commander/template/**`)을 고치면 `templateVersion`을 1 올리고, 머리말을 바꿨으면 `scripts/upgrade.py`에 옛 문구를 더하고 `python3 -m unittest skills/war-room/scripts/test_upgrade.py`를 돌린다. 템플릿 커밋 뒤 `python3 skills/war-room/template-history/build.py`를 돌린다 (원본 upgrade.md 5절).
 
 # 완료 기준
 
