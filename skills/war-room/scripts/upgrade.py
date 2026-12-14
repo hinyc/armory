@@ -21,6 +21,9 @@ war-room/PLACES.md의 옛 머리말(첫 `## ` 앞의 `>` 줄과 `<!-- -->` 주�
 매니저가 사용자 확인을 받고 옮긴다. references/upgrade.md 3절 4번).
 war-room/DECISIONS.md·commander/DECISIONS.md의 3행(머리말)이 옛 템플릿 문구와 글자 그대로 같으면 새 템플릿 3행으로 그 줄만 바꾼다.
 이미 새 문구면 그대로 두고, 다르면(사용자가 고침) 바꾸지 않고 "그대로 둠"으로 보이고, 파일이 없으면 건너뛴다. 결정 항목은 건드리지 않는다.
+war-room/LESSONS.md의 3행(머리말)과 war-room/PLACES.md의 `* 지금 상태를 보는 문서다.` 줄도 같은 방식으로(옛 문구와 글자 그대로 같을 때만) 바꾼다.
+config.json의 maxAttempts가 옛 기본값(4판 미만 3, 14판 미만 1)과 같으면 새 기본값으로 옮기고 반영 요약에 보인다 (다른 값은 사용자 값이다).
+war-room/archive/ 폴더는 14판부터 쓰지 않는다. 있으면 지우지 않고 지워도 된다는 안내만 낸다.
 종료 코드: 0 정상, 1 반영할 것 없음(버전 같음, places는 옮길 것 없음), 2 프로젝트가 더 새 버전,
 3 멈춤(미커밋 변경·형식 오류) 또는 검사 ✗(옛 장소 목록에 옮기지 못한 줄이 남음 등).
 """
@@ -45,9 +48,11 @@ COMMANDER_FILES = (
     (os.path.join('commander', 'roles', 'pm.md'), 'pm'),
     (os.path.join('commander', 'roles', 'tpm.md'), 'tpm'),
 )
-# 템플릿 4판부터 maxAttempts 기본값이 3에서 1로 바뀌었다 (references/upgrade.md 4절)
-ATTEMPTS_RESET_BEFORE = 4
-OLD_MAX_ATTEMPTS = 3
+# maxAttempts 기본값이 바뀐 판: (이 판 미만 프로젝트, 옛 기본값). 4판에서 3 → 1, 14판에서 1 → 2 (references/upgrade.md 4절).
+# 옛 기본값과 같은 값만 새 기본값으로 옮긴다. 다른 값은 사용자가 정한 값이다.
+ATTEMPTS_RESETS = ((4, 3), (14, 1))
+# 14판부터 archive/ 폴더를 쓰지 않는다 (지우지 않고 안내만 한다)
+ARCHIVE = 'archive'
 
 
 def read(path):
@@ -268,7 +273,7 @@ def places_head_apply(text):
 def place_template_lines():
     """템플릿 고정 문구: 현재 템플릿 PLACES.md, 예전 판 템플릿(옛 머리말·감독 옛 템플릿)의 줄 (앞뒤 공백 뺌)."""
     lines = {l.strip() for l in read(os.path.join(TEMPLATE, PLACES)).split('\n')}
-    return lines | places_old_head() | set(PLACES_NONE)
+    return lines | places_old_head() | set(PLACES_NONE) | set(OLD_PLACES_STATE_LINES)
 
 
 def place_stray(text):
@@ -466,9 +471,10 @@ def places_apply(wr, q):
 
 
 DECISIONS = 'DECISIONS.md'
+LESSONS = 'LESSONS.md'
 DECISIONS_HEAD_LINE = 2  # 3행 (0부터 센다)
-# DECISIONS.md 3행(머리말) 옛 템플릿 문구 (템플릿 12판까지). 새 문구는 실행 때 현재 템플릿에서 읽는다.
-# 옛 문구는 판마다 하나씩 모은다 (8판 이하, 9판, 10·11판, 12판). 머리말 문구를 바꾸면 바꾸기 전 3행을 이 목록에 더한다.
+# DECISIONS.md·LESSONS.md 3행(머리말) 옛 템플릿 문구 (템플릿 13판까지). 새 문구는 실행 때 현재 템플릿에서 읽는다.
+# 옛 문구는 판마다 하나씩 모은다 (8판 이하, 9판, 10·11판, 12판, 13판). 머리말 문구를 바꾸면 바꾸기 전 3행을 이 목록에 더한다.
 # (프로젝트 war-room 기준 경로, 옛 3행들, 새 템플릿 파일)
 DECISIONS_HEADS = (
     (DECISIONS,
@@ -492,8 +498,17 @@ DECISIONS_HEADS = (
          '`점검할 결정`에 걸린 항목은 점검이 끝날 때까지 지우지 않는다.',
          # 12판
          '> 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. 지금 유효한 결정만 둔다. 새 항목은 위에 추가한다. 쓰기 전에 같은 주제 항목을 제목으로 1차 비교하고, 걸린 후보만 haiku 에이전트로 내용을 비교한다 (war-room 스킬 `references/state-docs.md` 6절). 전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, 조건이 달라 둘 다 맞는 항목은 `- 상황: <조건> → <결정>` 줄로 나눠 한 항목에 적고, 같은 주제로 이어진 항목은 하나로 합친다. 남은 항목에 과거 결정·대체 이력을 쓰지 않고, 옛 내용은 `git log -p`로 찾는다. 지운 항목을 가리키는 문장은 고친다. `점검할 결정`에 걸린 항목은 점검이 끝날 때까지 지우지 않는다.',
+         # 13판
+         '> 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. 지금 상태를 보는 문서다. 이 프로젝트에 실제로 관련 있거나 영향을 주는 내용만 적고, 같은 내용은 최신 것만 남긴다. 이력은 git log와 archive에서 본다 (war-room 스킬 references/state-docs.md 0절). 새 항목은 위에 추가한다. 쓰기 전에 같은 주제 항목을 제목으로 1차 비교하고, 걸린 후보만 haiku 에이전트로 내용을 비교한다 (war-room 스킬 `references/state-docs.md` 6절). 전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, 조건이 달라 둘 다 맞는 항목은 `- 상황: <조건> → <결정>` 줄로 나눠 한 항목에 적고, 같은 주제로 이어진 항목은 하나로 합친다. 남은 항목에 과거 결정·대체 이력을 쓰지 않고, 옛 내용은 `git log -p`로 찾는다. 지운 항목을 가리키는 문장은 고친다. `점검할 결정`에 걸린 항목은 점검이 끝날 때까지 지우지 않는다.',
      ),
      os.path.join(TEMPLATE, DECISIONS)),
+    (LESSONS,
+     (
+         '> 작업하다 막힌 것, 다음에 같은 실수를 안 하려면 알아야 할 것. 롤 문서에 반영했거나 더 쓸모없으면 지우고 archive/로 옮긴다.',
+         '> 작업하다 막힌 것, 다음에 같은 실수를 안 하려면 알아야 할 것. 롤 문서에 반영했거나 더는 맞지 않으면 archive/로 옮긴다. 계속 알아야 할 이유가 남은 항목은 반영한 뒤에도 둔다.',
+         '> 지금 상태를 보는 문서다. 이 프로젝트에 실제로 관련 있거나 영향을 주는 내용만 적고, 같은 내용은 최신 것만 남긴다. 이력은 git log와 archive에서 본다 (war-room 스킬 references/state-docs.md 0절). 작업하다 막힌 것, 다음에 같은 실수를 안 하려면 알아야 할 것을 적는다. 롤 문서에 반영했거나 더는 맞지 않으면 archive/로 옮긴다. 계속 알아야 할 이유가 남은 항목은 반영한 뒤에도 둔다.',
+     ),
+     os.path.join(TEMPLATE, LESSONS)),
     (os.path.join('commander', DECISIONS),
      (
          '> 감독 쪽 결정(사용자 결정, 위임받은 권한, 감독이 정한 되돌릴 수 있는 결정과 결정 ID)의 원본이다. '
@@ -526,6 +541,8 @@ DECISIONS_HEADS = (
          '크기 정리는 `war-room-commander` 스킬 6절.',
          # 12판
          '> 감독 쪽 결정(사용자 결정, 위임받은 권한, 감독이 정한 되돌릴 수 있는 결정과 결정 ID)의 원본이다. 감독 롤 pm(`commander/roles/pm.md`)만 쓴다. 지금 유효한 결정만 둔다. 새 항목은 위에 추가한다. 쓰기 전에 같은 주제 항목을 제목으로 1차 비교하고, 걸린 후보는 감독이 haiku 에이전트로 내용을 비교해 판정한다 (war-room 스킬 `references/state-docs.md` 6절). 전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, 조건이 달라 둘 다 맞는 항목은 `- 상황: <조건> → <결정>` 줄로 나눠 한 항목에 적고, 같은 주제로 이어진 항목은 하나로 합친다. 남은 항목에 과거 결정·대체 이력을 쓰지 않고, 옛 내용은 `git log -p`로 찾는다. 지운 항목을 가리키는 문장은 고친다. 점검이 남은 결정(결정 ID가 `war-room/COMMAND.md` `## 점검할 결정`에 걸린 항목)은 점검이 끝날 때까지 지우지 않는다. 보드 `## 점검할 결정`에는 `결정 ID · 제목 · 대상 지시 ID` 한 줄만 건다 (원문은 이 파일). 작업 세션 매니저의 `war-room/DECISIONS.md`와 다른 파일이다. 크기 정리는 `war-room-commander` 스킬 6절.',
+         # 13판
+         '> 감독 쪽 결정(사용자 결정, 위임받은 권한, 감독이 정한 되돌릴 수 있는 결정과 결정 ID)의 원본이다. 감독 롤 pm(`commander/roles/pm.md`)만 쓴다. 지금 상태를 보는 문서다. 이 프로젝트에 실제로 관련 있거나 영향을 주는 내용만 적고, 같은 내용은 최신 것만 남긴다. 이력은 git log와 archive에서 본다 (war-room 스킬 references/state-docs.md 0절). 새 항목은 위에 추가한다. 쓰기 전에 같은 주제 항목을 제목으로 1차 비교하고, 걸린 후보는 감독이 haiku 에이전트로 내용을 비교해 판정한다 (war-room 스킬 `references/state-docs.md` 6절). 전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, 조건이 달라 둘 다 맞는 항목은 `- 상황: <조건> → <결정>` 줄로 나눠 한 항목에 적고, 같은 주제로 이어진 항목은 하나로 합친다. 남은 항목에 과거 결정·대체 이력을 쓰지 않고, 옛 내용은 `git log -p`로 찾는다. 지운 항목을 가리키는 문장은 고친다. 점검이 남은 결정(결정 ID가 `war-room/COMMAND.md` `## 점검할 결정`에 걸린 항목)은 점검이 끝날 때까지 지우지 않는다. 보드 `## 점검할 결정`에는 `결정 ID · 제목 · 대상 지시 ID` 한 줄만 건다 (원문은 이 파일). 작업 세션 매니저의 `war-room/DECISIONS.md`와 다른 파일이다. 크기 정리는 `war-room-commander` 스킬 6절.',
      ),
      os.path.join(COMMANDER_TEMPLATE, DECISIONS)),
 )
@@ -546,6 +563,42 @@ def decisions_plan(wr):
         cur = lines[DECISIONS_HEAD_LINE].rstrip('\r') if len(lines) > DECISIONS_HEAD_LINE else None
         out.append((rel, 'new' if cur == new else 'swap' if cur in olds else 'custom', new))
     return out
+
+
+# PLACES.md 머리말 중 `* 지금 상태를 보는 문서다.` 줄의 옛 문구 (템플릿 13판까지). 새 문구는 현재 템플릿에서 읽는다.
+PLACES_STATE_PREFIX = '* 지금 상태를 보는 문서다.'
+OLD_PLACES_STATE_LINES = (
+    '* 지금 상태를 보는 문서다. 이 프로젝트에 실제로 관련 있거나 영향을 주는 내용만 적고, 같은 내용은 최신 것만 남긴다. 이력은 git log와 archive에서 본다 (war-room 스킬 references/state-docs.md 0절).',
+)
+
+
+def places_state_line(text):
+    """템플릿의 `* 지금 상태를 보는 문서다.` 줄."""
+    return next(l for l in text.split('\n') if l.startswith(PLACES_STATE_PREFIX))
+
+
+def places_state_line_plan(wr):
+    """war-room/PLACES.md에 그 줄의 옛 문구가 글자 그대로 있으면 True (사용자가 고친 줄은 건드리지 않는다)."""
+    path = os.path.join(wr, PLACES)
+    if not os.path.exists(path):
+        return False
+    lines = {l.rstrip('\r') for l in read_raw(path).split('\n')}
+    return any(old in lines for old in OLD_PLACES_STATE_LINES)
+
+
+def places_state_line_apply(wr, needed):
+    """옛 문구인 줄만 새 문구로 바꾼다. 장소 목록 이전(places_apply) 뒤에 부른다. (이름, 통과) 검사를 돌려준다."""
+    path = os.path.join(wr, PLACES)
+    if not needed or not os.path.exists(path):
+        return []
+    new = places_state_line(read(os.path.join(TEMPLATE, PLACES)))
+    before = read_raw(path).split('\n')
+    after = [new + ('\r' if l.endswith('\r') else '') if l.rstrip('\r') in OLD_PLACES_STATE_LINES else l
+             for l in before]
+    write_raw(path, '\n'.join(after))
+    changed = [(b, a) for b, a in zip(before, after) if b != a]
+    return [('PLACES.md 머리말 한 줄만 바뀜 (다른 줄은 그대로)',
+             len(after) == len(before) and all(a.rstrip('\r') == new for _, a in changed))]
 
 
 def decisions_report(items):
@@ -588,9 +641,9 @@ def plan(wr):
     tc = json.loads(read(os.path.join(TEMPLATE, 'config.json')))
     p['pv'], p['tv'] = pc.get('templateVersion', 1), tc['templateVersion']
     p['config_add'] = [k for k in tc if k not in pc]
-    p['attempts_reset'] = (p['pv'] < ATTEMPTS_RESET_BEFORE
-                           and pc.get('maxAttempts') == OLD_MAX_ATTEMPTS
-                           and 'maxAttempts' in tc)
+    p['attempts_old'] = next((old for before, old in ATTEMPTS_RESETS
+                              if p['pv'] < before and pc.get('maxAttempts') == old), None)
+    p['attempts_reset'] = p['attempts_old'] is not None and 'maxAttempts' in tc
     p['attempts_new'] = tc.get('maxAttempts')
 
     for role in ROLES:
@@ -663,6 +716,8 @@ def plan(wr):
     p['places'] = places_plan(wr)
     p['places_role'] = places_role_hint(wr, p['pv'])
     p['decisions'] = decisions_plan(wr)
+    p['places_line'] = places_state_line_plan(wr)
+    p['archive'] = os.path.isdir(os.path.join(wr, ARCHIVE))
     return p
 
 
@@ -685,7 +740,8 @@ def report(p):
     print('config.json: ' + (('키 추가 ' + ', '.join(p['config_add'])) if p['config_add'] else '추가할 키 없음')
           + (', templateVersion 갱신' if p['pv'] != p['tv'] else ''))
     if p['attempts_reset']:
-        print(f"config.json: maxAttempts {OLD_MAX_ATTEMPTS} → {p['attempts_new']} (옛 기본값 이전)")
+        print(f"config.json: maxAttempts {p['attempts_old']} → {p['attempts_new']} (옛 기본값 이전. "
+              f"{p['attempts_old']}을 직접 정한 값이었다면 config.json에서 다시 바꾼다)")
     print(f"STATUS.md: 절 추가 {len(p['status_add'])}개, 절 제목 설명 갱신 {len(p['status_retitle'])}개"
           + (', 머리말 설명 갱신' if p['status_header'] else ''))
     places_report(p['places'])
@@ -694,6 +750,10 @@ def report(p):
         print(f'PLACES.md: 롤로 옮길지 볼 PLACES 줄 {n}개 (사용자 롤 {m}개. 스크립트는 옮기지 않는다. '
               '매니저가 사용자 확인을 받고 옮긴다: references/upgrade.md 3절 "장소 롤 이전")')
     decisions_report(p['decisions'])
+    if p['places_line']:
+        print('PLACES.md: 머리말 한 줄을 새 템플릿 문구로 바꿈 (다른 줄은 그대로)')
+    if p['archive']:
+        print('archive/: 그대로 둠 (14판부터 쓰지 않는다. 필요 없으면 지워도 된다. 이력은 git log에서 본다)')
     if p['moves']:
         print('옮길 사용자 문장 (--drop 번호로 뺄 수 있음):')
         for i, (role, s) in enumerate(p['moves'], 1):
@@ -806,6 +866,7 @@ def apply(wr, p, drop):
 
     checks += places_apply(wr, p['places'])
     checks += decisions_apply(wr, p['decisions'])
+    checks += places_state_line_apply(wr, p['places_line'])
 
     print(f"반영함: 템플릿 {p['pv']} → {p['tv']}, 사용자 문장 {len(keep)}줄 옮김, {len(p['moves']) - len(keep)}줄 버림")
     for name, ok in checks:

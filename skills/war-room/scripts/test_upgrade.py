@@ -2,7 +2,7 @@
 """upgrade.py의 DECISIONS 머리말(3행) 교체 테스트. 실행: python3 -m unittest skills/war-room/scripts/test_upgrade.py
 
 `claude plugin test .`는 mod(hooks) 테스트만 돌리고 파일·프로세스를 쓸 수 없어서 이 테스트는 따로 돌린다.
-옛 문구는 템플릿 9판까지의 3행이다 (8판 이하, 9판). 새 문구는 현재 템플릿에서 읽는다.
+옛 문구는 템플릿 13판까지의 3행이다 (8판 이하, 9판, 11판, 12판, 13판). 새 문구는 현재 템플릿에서 읽는다.
 """
 import json
 import os
@@ -48,6 +48,16 @@ OLD_COMMANDER = ('> 감독 쪽 결정(사용자 결정, 위임받은 권한, 감
                  '점검이 남은 결정은 `war-room/COMMAND.md` `## 점검할 결정`에는 `결정 ID · 제목 · 대상 지시 ID` 한 줄만 건다 '
                  '(원문은 이 파일). 작업 세션 매니저의 `war-room/DECISIONS.md`와 다른 파일이다. '
                  '크기 정리는 `war-room-commander` 스킬 6절.')
+OLD_MANAGER_13 = (
+    '> 되돌리기 어렵거나 나중에 "왜 이렇게 했지?"가 나올 결정만 적는다. 지금 상태를 보는 문서다. 이 프로젝트에 실제로 관련 있거나 영향을 주는 내용만 적고, 같은 내용은 최신 것만 남긴다. 이력은 git log와 archive에서 본다 (war-room 스킬 references/state-docs.md 0절). 새 항목은 위에 추가한다. 쓰기 전에 같은 주제 항목을 제목으로 1차 비교하고, 걸린 후보만 haiku 에이전트로 내용을 비교한다 (war-room 스킬 `references/state-docs.md` 6절). 전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, 조건이 달라 둘 다 맞는 항목은 `- 상황: <조건> → <결정>` 줄로 나눠 한 항목에 적고, 같은 주제로 이어진 항목은 하나로 합친다. 남은 항목에 과거 결정·대체 이력을 쓰지 않고, 옛 내용은 `git log -p`로 찾는다. 지운 항목을 가리키는 문장은 고친다. `점검할 결정`에 걸린 항목은 점검이 끝날 때까지 지우지 않는다.')
+OLD_COMMANDER_13 = (
+    '> 감독 쪽 결정(사용자 결정, 위임받은 권한, 감독이 정한 되돌릴 수 있는 결정과 결정 ID)의 원본이다. 감독 롤 pm(`commander/roles/pm.md`)만 쓴다. 지금 상태를 보는 문서다. 이 프로젝트에 실제로 관련 있거나 영향을 주는 내용만 적고, 같은 내용은 최신 것만 남긴다. 이력은 git log와 archive에서 본다 (war-room 스킬 references/state-docs.md 0절). 새 항목은 위에 추가한다. 쓰기 전에 같은 주제 항목을 제목으로 1차 비교하고, 걸린 후보는 감독이 haiku 에이전트로 내용을 비교해 판정한다 (war-room 스킬 `references/state-docs.md` 6절). 전부 뒤집힌 항목은 지우고, 일부만 바뀌면 지금 유효한 규칙 전체를 새 항목으로 써서 옛 항목을 지우고, 조건이 달라 둘 다 맞는 항목은 `- 상황: <조건> → <결정>` 줄로 나눠 한 항목에 적고, 같은 주제로 이어진 항목은 하나로 합친다. 남은 항목에 과거 결정·대체 이력을 쓰지 않고, 옛 내용은 `git log -p`로 찾는다. 지운 항목을 가리키는 문장은 고친다. 점검이 남은 결정(결정 ID가 `war-room/COMMAND.md` `## 점검할 결정`에 걸린 항목)은 점검이 끝날 때까지 지우지 않는다. 보드 `## 점검할 결정`에는 `결정 ID · 제목 · 대상 지시 ID` 한 줄만 건다 (원문은 이 파일). 작업 세션 매니저의 `war-room/DECISIONS.md`와 다른 파일이다. 크기 정리는 `war-room-commander` 스킬 6절.')
+OLD_LESSONS_13 = (
+    '> 지금 상태를 보는 문서다. 이 프로젝트에 실제로 관련 있거나 영향을 주는 내용만 적고, 같은 내용은 최신 것만 남긴다. 이력은 git log와 archive에서 본다 (war-room 스킬 references/state-docs.md 0절). 작업하다 막힌 것, 다음에 같은 실수를 안 하려면 알아야 할 것을 적는다. 롤 문서에 반영했거나 더는 맞지 않으면 archive/로 옮긴다. 계속 알아야 할 이유가 남은 항목은 반영한 뒤에도 둔다.')
+OLD_PLACES_STATE_13 = (
+    '* 지금 상태를 보는 문서다. 이 프로젝트에 실제로 관련 있거나 영향을 주는 내용만 적고, 같은 내용은 최신 것만 남긴다. 이력은 git log와 archive에서 본다 (war-room 스킬 references/state-docs.md 0절).')
+OLD_STATUS_13 = (
+    '> 지금 상태를 보는 문서다. 이 프로젝트에 실제로 관련 있거나 영향을 주는 내용만 적고, 같은 내용은 최신 것만 남긴다. 이력은 git log와 archive에서 본다 (war-room 스킬 references/state-docs.md 0절). 진행도·문제·막힌 이유·하고 있는 일을 적고 끝난 일은 지운다. 매니저가 작업이 끝날 때마다 바뀐 절만 고친다. 통째로 다시 쓰지 않는다.')
 BODY = ['', '<!-- 형식', '## YYYY-MM-DD · 결정 제목', '-->', '', '## 2026-01-01 · 예시 결정', '', '- 결정: 항목 A', '']
 
 
@@ -64,6 +74,7 @@ def template_version():
 TEMPLATE_VERSION = template_version()
 NEW_MANAGER = new_head('war-room', 'template', 'DECISIONS.md')
 NEW_COMMANDER = new_head('war-room-commander', 'template', 'commander', 'DECISIONS.md')
+NEW_LESSONS = new_head('war-room', 'template', 'LESSONS.md')
 
 
 def decisions(title, head):
@@ -330,6 +341,165 @@ class Upgrade12To13Test(ScriptCase):
         self.assertEqual(self.text(wr, 'commander/DECISIONS.md'), decisions('# 감독 결정 로그', NEW_COMMANDER))
         self.assertIn('state-docs.md 0절', self.text(wr, 'STATUS.md'))
         self.assertIn(f'"templateVersion": {TEMPLATE_VERSION}', self.text(wr, 'config.json'))
+
+
+class Upgrade13To14Test(ScriptCase):
+    """템플릿 13 → 14: archive 폐지 머리말·maxAttempts 기본값 1 → 2. 사용자 글과 archive/ 폴더는 건드리지 않는다."""
+
+    CFG = '{"templateVersion": 13, "maxAttempts": %s, "roles": {"manager": true, "evaluator": true}}\n'
+    ENTRY = '\n## 2026-01-01 · [war-room] 사용자 항목\n- 결정: 우리 팀 결정\n'
+    LESSONS_BODY = '\n## 2026-01-02 · manager · 사용자 교훈\n- 겪은 일·해결: 우리 팀 교훈\n'
+
+    def v13_project(self, attempts=1, extra=None):
+        files = {
+            'config.json': self.CFG % attempts,
+            'DECISIONS.md': decisions('# 결정 로그', OLD_MANAGER_13) + self.ENTRY,
+            'commander/DECISIONS.md': decisions('# 감독 결정 로그', OLD_COMMANDER_13),
+            'LESSONS.md': '# 시행착오\n\n' + OLD_LESSONS_13 + '\n' + self.LESSONS_BODY,
+            'STATUS.md': '# 현재 상황\n\n' + OLD_STATUS_13 + '\n\n갱신: -\n\n## 진행 중\n\n- 없음\n',
+        }
+        return self.project({**files, **(extra or {})})
+
+    def places(self, old_line):
+        with open(os.path.join(SKILLS, 'war-room', 'template', 'PLACES.md'), encoding='utf-8') as f:
+            text = f.read()
+        new_line = next(l for l in text.split('\n') if l.startswith('* 지금 상태를 보는 문서다.'))
+        self.assertNotEqual(new_line, old_line)
+        return text.replace(new_line, old_line, 1), new_line
+
+    def tree(self, wr):
+        out = {}
+        for base, _, names in os.walk(wr):
+            for name in names:
+                path = os.path.join(base, name)
+                with open(path, 'rb') as f:
+                    out[os.path.relpath(path, wr)] = f.read()
+        return out
+
+    def test_template_is_version_14_without_archive_words(self):
+        self.assertEqual(TEMPLATE_VERSION, 14)
+        template = os.path.join(SKILLS, 'war-room', 'template')
+        self.assertFalse(os.path.exists(os.path.join(template, 'archive')))
+        for rel in ('DECISIONS.md', 'LESSONS.md', 'STATUS.md', 'PLACES.md'):
+            with open(os.path.join(template, rel), encoding='utf-8') as f:
+                self.assertNotIn('archive/', f.read().split('\n## ')[0], rel)
+
+    def test_v13_manager_head_is_swapped_and_entries_kept(self):
+        self.assertNotEqual(NEW_MANAGER, OLD_MANAGER_13)
+        wr = self.v13_project()
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout)
+        self.assertIn('✓ DECISIONS.md 머리말 3행만 바뀜', applied.stdout)
+        self.assertEqual(self.text(wr, 'DECISIONS.md'),
+                         decisions('# 결정 로그', NEW_MANAGER) + self.ENTRY)
+        self.assertNotIn('archive', NEW_MANAGER)
+
+    def test_v13_commander_head_follows_the_commander_template(self):
+        wr = self.v13_project()
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout)
+        self.assertEqual(self.text(wr, 'commander/DECISIONS.md'), decisions('# 감독 결정 로그', NEW_COMMANDER))
+
+    def test_v13_lessons_head_is_swapped_and_entries_kept(self):
+        wr = self.v13_project()
+        applied = self.run_script('apply', wr)
+        self.assertIn('✓ LESSONS.md 머리말 3행만 바뀜', applied.stdout)
+        text = self.text(wr, 'LESSONS.md')
+        self.assertEqual(text, '# 시행착오\n\n' + NEW_LESSONS + '\n' + self.LESSONS_BODY)
+        self.assertNotEqual(NEW_LESSONS, OLD_LESSONS_13)
+
+    def test_v13_status_head_loses_archive(self):
+        wr = self.v13_project()
+        self.run_script('apply', wr)
+        text = self.text(wr, 'STATUS.md')
+        self.assertNotIn('archive', text)
+        self.assertIn('## 진행 중', text)
+
+    def test_v13_places_state_line_is_swapped_and_rules_kept(self):
+        old_places, new_line = self.places(OLD_PLACES_STATE_13)
+        wr = self.v13_project(extra={'PLACES.md': old_places})
+        checked = self.run_script('check', wr)
+        self.assertIn('PLACES.md: 머리말 한 줄을 새 템플릿 문구로 바꿈', checked.stdout)
+        self.assertEqual(self.text(wr, 'PLACES.md'), old_places)
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout)
+        self.assertEqual(self.text(wr, 'PLACES.md'), old_places.replace(OLD_PLACES_STATE_13, new_line, 1))
+        self.assertNotIn('✗', applied.stdout)
+
+    def test_v13_places_state_line_edited_by_user_is_kept(self):
+        old_places, _ = self.places(OLD_PLACES_STATE_13 + ' 우리 팀 메모.')
+        wr = self.v13_project(extra={'PLACES.md': old_places})
+        self.run_script('apply', wr)
+        self.assertEqual(self.text(wr, 'PLACES.md'), old_places)
+
+    def test_max_attempts_1_moves_to_2_and_is_reported(self):
+        wr = self.v13_project(attempts=1)
+        checked = self.run_script('check', wr)
+        self.assertIn('config.json: maxAttempts 1 → 2', checked.stdout)
+        self.assertIn('"maxAttempts": 1', self.text(wr, 'config.json'))
+        applied = self.run_script('apply', wr)
+        self.assertIn('config.json: maxAttempts 1 → 2', applied.stdout)
+        cfg = json.loads(self.text(wr, 'config.json'))
+        self.assertEqual((cfg['templateVersion'], cfg['maxAttempts']), (14, 2))
+        self.assertEqual(cfg['roles'], {'manager': True, 'evaluator': True})
+
+    def test_max_attempts_other_values_are_the_users(self):
+        for value in (2, 3, 5):
+            wr = self.v13_project(attempts=value)
+            applied = self.run_script('apply', wr)
+            self.assertNotIn('maxAttempts', applied.stdout)
+            self.assertEqual(json.loads(self.text(wr, 'config.json'))['maxAttempts'], value)
+
+    def test_max_attempts_1_on_v14_is_the_users(self):
+        wr = self.project({'config.json': '{"templateVersion": 14, "maxAttempts": 1, "roles": {}}\n'})
+        applied = self.run_script('apply', wr)
+        self.assertNotIn('maxAttempts 1 → 2', applied.stdout)
+        self.assertEqual(json.loads(self.text(wr, 'config.json'))['maxAttempts'], 1)
+
+    def test_old_v3_value_3_still_moves_to_the_template_default(self):
+        wr = self.project({'config.json': '{"templateVersion": 3, "maxAttempts": 3, "roles": {}}\n'})
+        self.run_script('apply', wr)
+        self.assertEqual(json.loads(self.text(wr, 'config.json'))['maxAttempts'], 2)
+
+    def test_edited_heads_are_kept(self):
+        wr = self.v13_project(extra={
+            'DECISIONS.md': decisions('# 결정 로그', OLD_MANAGER_13 + ' 우리 팀 규칙.'),
+            'LESSONS.md': '# 시행착오\n\n' + OLD_LESSONS_13 + ' 우리 팀 규칙.\n'})
+        applied = self.run_script('apply', wr)
+        self.assertIn('DECISIONS.md: 머리말 그대로 둠', applied.stdout)
+        self.assertIn('LESSONS.md: 머리말 그대로 둠', applied.stdout)
+        self.assertEqual(self.text(wr, 'DECISIONS.md'), decisions('# 결정 로그', OLD_MANAGER_13 + ' 우리 팀 규칙.'))
+
+    def test_existing_archive_folder_is_kept_with_notice(self):
+        wr = self.v13_project(extra={'archive/2026-01.md': '# 옛 기록\n', 'archive/.gitkeep': ''})
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout)
+        self.assertIn('archive/: 그대로 둠', applied.stdout)
+        self.assertIn('지워도 된다', applied.stdout)
+        self.assertEqual(self.text(wr, 'archive/2026-01.md'), '# 옛 기록\n')
+        self.assertTrue(os.path.exists(os.path.join(wr, 'archive', '.gitkeep')))
+
+    def test_no_archive_notice_without_archive_folder(self):
+        wr = self.v13_project()
+        self.assertNotIn('archive/', self.run_script('check', wr).stdout)
+
+    def test_commander_archive_is_not_touched(self):
+        wr = self.v13_project(extra={'commander/archive/2026-01.md': '# 감독 옛 기록\n'})
+        applied = self.run_script('apply', wr)
+        self.assertNotIn('archive/: 그대로 둠', applied.stdout)
+        self.assertEqual(self.text(wr, 'commander/archive/2026-01.md'), '# 감독 옛 기록\n')
+
+    def test_second_run_changes_nothing(self):
+        old_places, _ = self.places(OLD_PLACES_STATE_13)
+        wr = self.v13_project(extra={'PLACES.md': old_places, 'archive/2026-01.md': '# 옛 기록\n'})
+        self.run_script('apply', wr)
+        after_first = self.tree(wr)
+        second = self.run_script('apply', wr)
+        self.assertEqual(second.returncode, 0, second.stdout)
+        self.assertNotIn('maxAttempts', second.stdout)
+        self.assertNotIn('머리말 3행만 바뀜', second.stdout)
+        self.assertEqual(self.tree(wr), after_first)
+        self.assertEqual(self.run_script('check', wr).returncode, 1)
 
 
 class PlacesRoleHintTest(ScriptCase):
