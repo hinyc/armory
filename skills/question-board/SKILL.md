@@ -20,7 +20,7 @@ description: Use when you have 2 or more questions for the user, or the user say
 | `context` | 짧은 배경 |
 | `status` | `대기` / `답함` / `처리됨`(Claude가 반영 끝낸 것) |
 | `answer` | 답 (`선택지 / 덧붙인 말`). 화면이 `choice`·`note`도 따로 남김 |
-| `round` | 묶음 ID. 질문을 보드에 **한 번 올릴 때** 하나 정하고(예 `20261207T1030`) 그때 올리는 모든 레코드에 같은 값. 같은 세션 탭 안에서 묶음별로 나뉘어 보인다 |
+| `round` | 묶음 ID. 질문을 보드에 **한 번 올릴 때** 하나 정하고(예 `20261207T1030`) 그때 올리는 모든 레코드에 같은 값. 같은 세션 탭 안에서 묶음별로 나뉘어 보인다. 이유: 세션 탭 전체를 한 번에 복사하면 지난 질문·답이 계속 다시 전달된다. |
 | `roundAt` | 그 묶음을 올린 ISO 시각(한 묶음 안 같은 값). 묶음 순서·"최신" 판단에 쓴다 |
 | `createdAt`, `answeredAt` | ISO 시각 |
 | `copiedAnswer` | (화면이 씀, 넣지 않는다) 마지막으로 복사한 답. 지금 답과 다르면 "바뀐 답" |

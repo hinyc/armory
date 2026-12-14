@@ -5,7 +5,7 @@ description: Use when creating git commits with multiple changes, to structure m
 
 # 커밋 메시지 작성
 
-커밋하는 이 세션이 메시지를 직접 쓴다. 다른 에이전트에 초안을 맡기지 않는다.
+커밋하는 이 세션이 메시지를 직접 쓴다. 다른 에이전트에 초안을 맡기지 않는다. (서브에이전트는 diff를 처음부터 다시 읽어야 해서, 변경을 아는 이 세션이 쓰는 쪽이 싸고 정확하다.)
 
 ## 절차
 
