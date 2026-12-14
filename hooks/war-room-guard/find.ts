@@ -116,6 +116,8 @@ export const commanderText = (_warRoomDir?: string): string =>
 export const commanderReminder = (): string =>
   '감독 세션이다. 배정 줄은 `→ 감독: <작업 세션|작업 에이전트|po|pm|tpm>에 넘깁니다 (…)`로 쓰고 하 등급도 직접 하지 않는다 (armory:war-room-commander).'
 
+// 문서에 적어도 컨텍스트가 커진 매니저가 어기므로 문서가 아니라 매 요청 시스템 프롬프트에 둔다.
+// 매 요청 비용이라 1,900바이트를 넘기지 않는다(테스트).
 /** 시스템 프롬프트에 넣을 지침. */
 export const guardText = (warRoomDir: string): string =>
   [

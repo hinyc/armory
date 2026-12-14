@@ -1,6 +1,7 @@
 // 매니저 컨텍스트 상한: config의 managerDelegateAt·managerCompactAt 읽기와 현재 토큰 수 조회.
 import type { EngineInterface } from 'claude-code'
 
+// 상한은 모델의 토큰 한도가 아니라 매니저 세션의 위임·압축 시점이라 프로젝트마다 맞는 값이 다르다. 값은 사용자가 정한다.
 export const DEFAULT_DELEGATE_AT = 100000
 export const DEFAULT_COMPACT_AT = 150000
 

@@ -1,4 +1,5 @@
 // 감독 세션(보드의 세션 ID == 이 세션 id)의 제출 context에 감독 지침을 세션 id마다 첫 제출에(짧은 알림과 함께), 그 뒤 제출마다 짧은 알림만 붙인다.
+// 지침은 prompt.compose 섹션이 아니라 제출 context로 보낸다: 섹션은 세션 도중 바뀌어도 모델에 반영되지 않아 지정 직후 켜지지 않는다.
 import type { EngineInterface, PromptSubmitInput } from 'claude-code'
 
 import { commanderReminder, commanderText, findWarRoom, isCommanderSession, parseSeat, readCommandBoard } from './find'
