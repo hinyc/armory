@@ -1,11 +1,38 @@
 # armory
 
-개인 업무용 [Claude Code](https://docs.claude.com/en/docs/claude-code) 플러그인. 커밋·이슈 작성, 진행 관리, 프로젝트 문서 관리, 화면설계서 생성, 롤 기반 에이전트 운영을 스킬로 묶었다.
+커밋·이슈 작성, 진행 관리, 프로젝트 문서 관리, 화면설계서 생성, 롤 기반 에이전트 운영을 묶은 개인 업무용 스킬 모음이다. [Claude Code](https://docs.claude.com/en/docs/claude-code), ChatGPT·Codex, Gemini CLI에서 설치할 수 있다.
+
+## Claude Code 설치
 
 ```
 /plugin marketplace add hinyc/armory
 /plugin install armory@armory
 ```
+
+## ChatGPT·Codex 설치
+
+### Codex CLI 및 ChatGPT 데스크톱
+
+GitHub에 반영된 버전을 설치하려면 터미널에서 실행한다.
+
+```sh
+codex plugin marketplace add hinyc/armory
+codex plugin add armory@armory
+```
+
+로컬 체크아웃을 사용하려면 저장소 루트에서 첫 명령 대신 `codex plugin marketplace add .`을 실행한다. 설치 후 Codex에서 새 세션을 열거나 ChatGPT 데스크톱을 다시 시작해 **플러그인**에서 확인한다. [Codex 플러그인 명령어](https://learn.chatgpt.com/docs/developer-commands?surface=app#codex-plugin)
+
+### ChatGPT 웹
+
+ZIP 업로드 권한이 있으면 저장소 루트에서 아래 명령을 실행한다. ChatGPT의 **플러그인 → 추가 → ZIP 파일 추가**에서 상위 폴더에 생성된 `armory-chatgpt.zip`을 선택한다. [ChatGPT ZIP 업로드 안내](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt)
+
+```sh
+git archive --format=zip --output=../armory-chatgpt.zip HEAD plugin.json LICENSE skills/
+```
+
+워크스페이스 관리자는 **관리자 콘솔 → 플러그인 → 추가 → 마켓플레이스 가져오기**에서 `https://github.com/hinyc/armory`를 입력해 설치할 수도 있다. Path는 비워 둔다. [GitHub 마켓플레이스 가져오기 안내](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github)
+
+ChatGPT·Codex는 `skills/`의 스킬을 제공한다. `question-band`, `commander-band`, `war-room-guard` mod는 Claude Code에서 동작한다. 로컬 저장소·서브에이전트·Claude 아티팩트에 의존하는 단계는 실행 환경에서 해당 도구를 사용할 수 있어야 한다.
 
 ## Gemini CLI 설치
 
@@ -34,7 +61,7 @@ gemini extensions update armory
 | [`artifact-frames`](#artifact-frames) | skill | claude.ai 아티팩트를 올리기 전에 유형별 프레임 6개(화면설계서·기능설계서·점검표·현황 보드·감독 진행판·보고서) 중 하나를 골라 같은 디자인으로 채움 | "아티팩트로 만들어줘", "점검표 페이지", "현황판", "감독 판", "프레임" |
 | [`doc-keeper`](#doc-keeper) | skill | 아키텍처·설계서·회의록·결정사항·테스트 문서를 MD 원본으로 두고 HTML과 "지금 확인할 것" 허브를 생성, 상태·확정·정리 규칙 | "문서 정리", "문서 확정", "회의록 정리", "결정사항 기록", "테스트 항목" |
 
-스킬은 설명(description)에 맞는 요청이 오면 자동으로 쓰인다. 직접 부르려면 `/armory:<이름>`.
+스킬은 설명(description)에 맞는 요청이 오면 자동으로 쓰인다. Claude Code에서 직접 부르려면 `/armory:<이름>`을 입력한다.
 
 ---
 
@@ -243,7 +270,8 @@ docs/
 ```
 .claude-plugin/
 ├─ plugin.json          # 플러그인 메타데이터
-└─ marketplace.json     # 단일 플러그인 마켓플레이스
+└─ marketplace.json     # Claude Code·Codex가 읽는 마켓플레이스
+plugin.json             # ChatGPT·Codex용 Agent Plugins 매니페스트
 skills/<name>/
 ├─ SKILL.md             # 진입점 (frontmatter description = 트리거)
 ├─ references/          # 필요할 때만 읽는 상세 문서
