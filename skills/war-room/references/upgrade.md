@@ -63,7 +63,7 @@
 ## 5. 템플릿을 고치는 쪽 (플러그인 개발)
 
 - `template/` 또는 `skills/war-room-commander/template/commander/` 아래 파일을 바꾸면 `template/config.json`의 `templateVersion`을 1 올린다. 감독 템플릿은 `war-room-commander` 스킬에 있지만 반영 버전은 war-room 쪽 하나다.
-- 기본 롤 템플릿(감독 `commander.md`·`po.md`·`pm.md`·`tpm.md` 포함)을 바꾸면 커밋 뒤 저장소 루트에서 `python3 skills/war-room/template-history/build.py`를 돌려 지난 문장 목록을 다시 만든다. 빠지면 옛 템플릿 문장이 사용자 문장으로 잘못 옮겨진다. `template/PLACES.md`의 규칙 부분을 바꿀 때는 build.py가 옛 머리말(`>` 줄·주석)만 모으므로 따로 할 것이 없다 (새 템플릿은 `>` 줄이 없다).
+- 기본 롤 템플릿(감독 `commander.md`·`po.md`·`pm.md`·`tpm.md` 포함)을 바꾸면 커밋 전에 저장소 루트에서 `python3 skills/war-room/template-history/build.py`를 돌린다. 스크립트는 작업 트리의 템플릿도 읽는다. 바뀐 문장 목록을 템플릿 변경과 같은 커밋에 넣는다. 빠지면 옛 템플릿 문장이 사용자 문장으로 잘못 옮겨진다. `template/PLACES.md`의 규칙 부분을 바꿀 때는 build.py가 옛 머리말(`>` 줄·주석)만 모으므로 따로 할 것이 없다 (새 템플릿은 `>` 줄이 없다).
 - 스크립트 테스트는 `claude plugin test .`에 들어 있지 않다. `scripts/upgrade.py`를 고쳤으면 저장소 루트에서 `python3 -m unittest skills/war-room/scripts/test_upgrade.py`로 따로 돌린다.
 - `template/DECISIONS.md`·`commander/DECISIONS.md` 3행(머리말)을 바꾸면 바꾸기 전 3행을 `scripts/upgrade.py`의 `DECISIONS_HEADS` 해당 파일 목록에 더한다 (빠지면 그 판의 프로젝트 머리말이 "사용자가 고친 것"으로 남는다). `template/PLACES.md` 규칙 부분과 `template/LESSONS.md`는 새로 만들 때만 복사되고 기존 프로젝트의 파일은 스크립트가 바꾸지 않는다 (`PLACES.md`는 옛 `>` 머리말일 때만 규칙 부분을 바꾼다). 그래서 `## 어디에 두나` 기준의 원본은 템플릿 `PLACES.md`이고, 기존 프로젝트의 `PLACES.md`에는 3절 4번 5)에서 매니저가 그 절만 복사한다.
 - 프로젝트가 채울 부분은 `# 프로젝트별 규칙` 절에만 둔다. 템플릿에 새 파일이나 기본 롤을 더하면(감독 템플릿 파일 포함) `scripts/upgrade.py`와 4절 표를 같이 고친다.

@@ -51,6 +51,8 @@ test('config가 켜져 있으면 섹션을 맨 뒤에 session으로 추가한다
   expect(added.text).toContain('등급 중')
   expect(added.text).toContain('세션에서 한 번만 부른다')
   expect(added.text).toContain('이미 불렀으면 다시 부르지 않고')
+  expect(added.text).toContain('STATUS 등 파일 변경은 같은 커밋에 넣는다')
+  expect(added.text).toContain('커밋 성공 뒤에는 읽기 전용 확인과 보고만 한다')
   expect(added.text).not.toContain('맞는 롤이 없으면 그렇다고 알리고 매니저가 직접 한다')
 })
 
@@ -106,7 +108,8 @@ test('guardText: 끝난 에이전트를 SendMessage로 깨우지 않는다', () 
 test('guardText: 요청에 없던 새 기능·명령·화면을 만들지 않고 결함 수정은 범위 안이다', () => {
   const text = guardOf('/proj/war-room')
   expect(text).toContain('새 기능·명령·화면은 만들지 않고')
-  expect(text).toContain('다음 할 일')
+  expect(text).toContain('범위 확대가 필요할 때만 묻는다')
+  expect(text).not.toContain('다음 할 일')
   expect(text).toContain('결함 수정은 범위 안')
 })
 

@@ -9,9 +9,10 @@ description: Use when creating git commits with multiple changes, to structure m
 
 ## 절차
 
-1. 커밋할 파일을 `git add` 한다.
+1. 이번 작업에 필요한 파일 변경을 마친 뒤 커밋할 파일을 `git add` 한다.
 2. `git diff --cached`로 스테이징된 내용이 메시지와 맞는지 확인한다. 이 세션이 만들지 않은 변경이 있으면 그 diff를 읽고 쓴다.
 3. 아래 형식으로 메시지를 써서 `git commit` 한다.
+4. 최종 커밋이 성공하면 `git --no-optional-locks status --short`로 작업 트리를 확인하고 보고한다. 이 작업의 STATUS 갱신이나 후속 메모를 비롯한 파일 변경은 모두 커밋 전에 끝낸다.
 
 ## 형식
 
