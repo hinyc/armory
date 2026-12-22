@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Tuple
 
-from . import loader, schema
+from . import loader, pages, paths, schema
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,7 @@ def _entries(raw: Path) -> List[Path]:
 
 def old_raw(root: Path, retention_days: int, today: datetime.date) -> List[Tuple[str, int]]:
     raw = root / schema.RAW_DIR
+    paths.check_path(root, raw)
     if not raw.is_dir():
         return []
     result = []
@@ -71,6 +72,14 @@ def _prune_empty_dirs(raw: Path) -> None:
 
 
 def apply_plan(root: Path, plan: Plan) -> List[str]:
+    # 계획을 세운 뒤 폴더가 링크로 바뀌었을 수도 있다. 삭제 전 전체 경로를 재검사한다.
+    paths.check_path(root, root / schema.RAW_DIR)
+    for src, dest in plan.moves:
+        paths.check_path(root, root / src)
+        paths.check_path(root, root / dest)
+    for rel, _ in plan.raw_old:
+        # raw 안의 링크 자체는 지워도 되지만 부모 링크를 따라가지는 않는다.
+        paths.check_path(root, (root / rel).parent)
     done = []
     for rel, _ in plan.raw_old:
         target = root / rel
@@ -84,7 +93,7 @@ def apply_plan(root: Path, plan: Plan) -> List[str]:
         shutil.move(str(root / src), str(root / dest))
         done.append(f"옮김: {src} -> {dest}")
         html_src = (root / src).with_suffix(".html")
-        if html_src.exists():
+        if pages.is_generated_doc(root, html_src):
             html_src.unlink()
             done.append(f"지움: {html_src.relative_to(root).as_posix()} (생성물)")
     return done

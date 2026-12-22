@@ -293,6 +293,8 @@ types/index.d.ts        # mod 타입 선언
 
 ## Development
 
+GitHub Actions는 PR과 `main` 푸시 때 Ubuntu와 macOS에서 Python 테스트를 실행한다. Ubuntu에서는 Claude Code로 플러그인 검증과 mod 테스트도 실행한다.
+
 ```sh
 # 로컬 플러그인으로 세션 열기
 claude --plugin-dir <armory 클론 경로>
@@ -305,6 +307,9 @@ claude plugin test .
 
 # doc-keeper 스크립트 테스트
 python3 -m unittest discover -s skills/doc-keeper/scripts
+
+# war-room 업그레이드 테스트
+python3 -m unittest discover -s skills/war-room/scripts
 ```
 
 - 스킬을 고친 뒤 열려 있는 세션에 반영하려면 `/reload-plugins`를 실행한다.

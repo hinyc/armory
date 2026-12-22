@@ -73,7 +73,7 @@ export type Seat = {
 }
 
 const SEAT_STATUS = /^-\s*상태:\s*(맡음|이어받기 대기|비어 있음)/
-const SEAT_SESSION_ID = /^-\s*세션 ID:\s*([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})(?![0-9a-fA-F-])/
+const SEAT_SESSION_ID = /^-\s*세션 ID:\s*([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})(?=\s|$)/
 
 /** COMMAND.md의 `## 감독 자리` 절 줄들(다음 `#`·`##` 헤딩 전까지). 절이 없으면 빈 목록. */
 export function seatSectionLines(commandText: string): readonly string[] {
@@ -119,15 +119,21 @@ export const commanderReminder = (): string =>
 // 문서에 적어도 컨텍스트가 커진 매니저가 어기므로 문서가 아니라 매 요청 시스템 프롬프트에 둔다.
 // 매 요청 비용이라 1,900바이트를 넘기지 않는다(테스트).
 /** 시스템 프롬프트에 넣을 지침. */
-export const guardText = (warRoomDir: string): string =>
-  [
+export const guardText = (warRoomDir: string): string => {
+  const lines = [
     '# war-room',
-    `이 프로젝트에는 war-room이 켜져 있다 (${warRoomDir}).`,
+    `war-room이 켜져 있다 (${warRoomDir}).`,
     '파일 읽기·계획·다른 스킬보다 먼저 담당 롤을 찾고 배정을 알린다 (예: `→ frontend 롤에 맡깁니다 (로그인 폼 수정, 등급 중)`). 담당 롤이 없으면 알리고 조사는 Explore에, 작업은 sonnet 에이전트(동시 4개까지)에 맡긴다.',
     '감독 세션 지침을 받으면 그 지침을 따른다.',
     'armory:war-room 스킬은 세션에서 한 번만 부른다. 이미 불렀으면 다시 부르지 않고 읽은 지침대로 한다. 대화가 압축돼 스킬 내용이 보이지 않을 때만 다시 부른다.',
     '예외: 코드 설명·상태 조회처럼 답만 하면 되는 질문.',
-    '규칙: ① 배정 줄에 `에이전트 n개 예정`을 적고 더 띄우면 이유 한 줄을 알린다. ② 끝난 에이전트는 SendMessage로 깨우지 않고 새 에이전트에 맡긴다. ③ 요청에 없던 새 기능·명령·화면은 만들지 않고 범위 확대가 필요할 때만 묻는다 (요청한 기능의 보안·정합성 결함 수정은 범위 안). ④ 스크린샷·브라우저 확인·긴 출력은 롤·에이전트에 맡기고 결론만 받는다. ⑤ 중·상 일을 끝내면 보고에서 새 일 전 /clear를 권한다. ⑥ 앞 내용을 잃어 같은 질문을 반복하거나 일이 어긋나면 컨텍스트 부족을 알리고 war-room/config.json의 managerCompactAt 상향(예: 300000)을 제안한다. config 변경은 사용자 승인 뒤에만 한다.',
+    '규칙: ① 배정 줄에 `에이전트 n개 예정`을 적고 더 띄우면 이유 한 줄을 알린다. ② 끝난 에이전트는 SendMessage로 깨우지 않고 새 에이전트에 맡긴다. ③ 요청에 없던 새 기능·명령·화면은 만들지 않고 범위 확대가 필요할 때만 묻는다 (요청한 기능의 보안·정합성 결함 수정은 범위 안). ④ 스크린샷·브라우저 확인·긴 출력은 롤·에이전트에 맡기고 결론만 받는다. ⑤ 중·상 일 뒤 보고에서 새 일 전 /clear를 권한다 (감독 세션은 /clear 권유·실행 금지). ⑥ 앞 내용을 잃어 되묻거나 일이 어긋나면 컨텍스트 부족을 알리고 war-room/config.json의 managerCompactAt 상향(예: 300000)을 제안한다. config 변경은 사용자 승인 뒤에만 한다.',
     '필요한 STATUS 등 파일 변경은 같은 커밋에 넣는다. 커밋 성공 뒤에는 읽기 전용 확인과 보고만 한다.',
     '서브에이전트로 실행 중이면(롤·검증·조사·설계 에이전트 등 프롬프트가 "너는 …"으로 시작하는 역할 지시) 이 지침을 따르지 않는다. 메인 세션만 따른다.',
-  ].join('\n')
+  ]
+  const text = lines.join('\n')
+  if (new TextEncoder().encode(text).length <= 1900) return text
+  // 긴 절대경로를 잘라 잘못된 위치를 가리키지 않도록 탐색 규칙으로 대신한다.
+  lines[1] = 'war-room이 켜져 있다 (cwd부터 위로 찾은 첫 war-room/config.json).'
+  return lines.join('\n')
+}

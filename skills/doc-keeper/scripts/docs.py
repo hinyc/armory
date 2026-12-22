@@ -20,7 +20,7 @@ sys.path.insert(0, str(HERE))
 
 from dockeeper import build as build_mod  # noqa: E402
 from dockeeper import check as check_mod  # noqa: E402
-from dockeeper import config, sweep  # noqa: E402
+from dockeeper import config, paths, sweep  # noqa: E402
 
 DEFAULT_TEMPLATE_DIR = HERE.parent / "template"
 
@@ -65,6 +65,10 @@ def _print_plan(plan: sweep.Plan, retention: int) -> None:
 
 
 def run_sweep(root: Path, template_dir: Path, today: datetime.date, apply: bool) -> int:
+    problems = paths.output_issues(root) if apply else []
+    if problems:
+        print(f"오류: {problems[0]}")
+        return 1
     cfg, problems = config.load(root)
     if problems:
         print("\n".join(f"오류: {p}" for p in problems))

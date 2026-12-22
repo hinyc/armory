@@ -1,4 +1,5 @@
 """docs.py build: 허브·INDEX.md·문서 HTML 생성, 외부 자원 없음, 상태 라벨, 확인 목록."""
+import os
 import re
 import subprocess
 import sys
@@ -24,6 +25,96 @@ class BuildTest(TempDocsCase):
         for rel in ("index.html", "INDEX.md", "design/주문_취소_설계.html",
                     "decisions/핵심_결정.html", "tests/결제_테스트.html"):
             self.assertTrue((self.docs / rel).is_file(), rel)
+
+    def test_build_removes_old_output_after_rename_and_delete(self):
+        original = write(self.docs, "design/하위/이전.md", template_doc("design.md", "설계"))
+        self.build()
+
+        renamed = original.rename(original.with_name("이후.md"))
+        result = self.build()
+        self.assertIn("지움: design/하위/이전.html", result.stdout)
+        self.assertFalse(original.with_suffix(".html").exists())
+        self.assertTrue(renamed.with_suffix(".html").exists())
+        self.assertIn("design/", self.read("index.html"))
+
+        renamed.unlink()
+        self.build()
+        self.assertFalse(renamed.with_suffix(".html").exists())
+        self.assertNotIn("설계", self.read("INDEX.md"))
+
+    def test_build_removes_legacy_output_and_preserves_unrelated_html(self):
+        original = write(self.docs, "design/이전.md", template_doc("design.md", "설계"))
+        self.build()
+        generated = self.read("design/이전.html")
+        legacy = re.sub(r"(?m)^<!-- doc-keeper generated from .* -->\n", "", generated)
+        original.with_suffix(".html").write_text(legacy, encoding="utf-8")
+        original.unlink()
+
+        unrelated = {
+            "design/직접작성.html": "<!DOCTYPE html>\n<p>직접 작성했다.</p>\n",
+            "design/이전_참조.html": legacy,
+            "design/복사본.html": generated,
+            "raw/이전.html": generated,
+        }
+        for rel, content in unrelated.items():
+            write(self.docs, rel, content)
+
+        self.build()
+        self.assertFalse(original.with_suffix(".html").exists())
+        for rel, content in unrelated.items():
+            self.assertEqual(self.read(rel), content)
+
+    def test_build_preserves_generated_html_reached_through_symlinks(self):
+        original = write(self.docs, "design/원본.md", template_doc("design.md", "설계"))
+        self.build()
+        original.unlink()
+        generated = original.with_suffix(".html")
+        target = generated.rename(self.docs.parent / "원본.html")
+        generated.symlink_to(target)
+
+        self.build()
+        self.assertTrue(generated.is_symlink())
+        self.assertTrue(target.is_file())
+
+    def test_build_refuses_to_overwrite_manual_html_at_document_path(self):
+        write(self.docs, "design/설계.md", template_doc("design.md", "설계"))
+        write(self.docs, "design/설계.html", "<p>직접 작성했다.</p>")
+
+        result = self.cli("build")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("design/설계.html", result.stdout)
+        self.assertEqual(self.read("design/설계.html"), "<p>직접 작성했다.</p>")
+        self.assertFalse((self.docs / "index.html").exists())
+
+    def test_build_refuses_symlink_outputs_before_writing(self):
+        write(self.docs, "design/설계.md", template_doc("design.md", "설계"))
+        target = write(self.docs.parent, "outside", "{}")
+        for rel in ("index.html", "INDEX.md", ".doc-keeper.json", "raw/.gitignore"):
+            with self.subTest(rel=rel):
+                link = self.docs / rel
+                link.parent.mkdir(exist_ok=True)
+                link.symlink_to(target)
+                result = self.cli("build")
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(rel, result.stdout)
+                self.assertEqual(target.read_text(), "{}")
+                self.assertFalse((self.docs / "design/설계.html").exists())
+                link.unlink()
+
+    def test_build_preserves_other_hard_links(self):
+        target = write(self.docs.parent, "outside", "original")
+        os.link(target, self.docs / "index.html")
+        self.build()
+        self.assertEqual(target.read_text(), "original")
+        self.assertNotEqual(self.read("index.html"), "original")
+
+    def test_build_after_case_only_rename(self):
+        original = write(self.docs, "design/abc.md", template_doc("design.md", "설계"))
+        self.build()
+        original.rename(original.with_name("ABC.md"))
+        self.build()
+        self.assertIn("generated from design/ABC.md", self.read("design/ABC.html"))
+        self.assertEqual(sorted(p.name for p in original.parent.glob("*.html")), ["ABC.html"])
 
     def test_build_scaffolds_config_and_raw_gitignore(self):
         self.build()

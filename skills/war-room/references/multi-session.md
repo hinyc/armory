@@ -30,7 +30,7 @@
 ## 3. 문서와 기록 위치
 
 - 지휘 보드 `COMMAND.md`와 `war-room/commander/DECISIONS.md`·`war-room/commander/LESSONS.md`·`war-room/commander/TALLY.md`는 감독 롤 pm만 쓴다 (예외: 지정·이어받기·해제 때 `## 감독 자리`·`## 자리 이력`은 그 요청을 받은 세션). 누가 어느 절·파일을 언제 읽는지는 `war-room-commander` 스킬 6절. 작업 세션은 쓰지 않는다.
-- 감독 교훈을 `war-room/commander/commander.md` `# 프로젝트별 규칙` 절이나 `war-room/commander/roles/*.md`에 반영하는 일도 pm이 한다. 감독이 사용자에게 보여주고 승인받은 것만, 승인 줄을 위임 프롬프트에 넣어 넘긴다 (`war-room-commander` 스킬 5·6절). 감독 세션은 직접 고치지 않는다.
+- 감독 교훈은 pm이 `war-room-commander` 스킬 5·6절에 따라 반영한다. 같은 교훈이 두 번째이고 대상 파일이 150줄 미만이며 `# 프로젝트별 규칙` 절에 한 줄로 넣을 수 있으면 pm이 승인 없이 반영한다. 대상 파일이 150줄 이상이거나 그 절 밖을 고쳐야 하면 감독이 사용자에게 묻고, 승인받은 변경만 위임 프롬프트에 승인 줄을 넣어 pm에 맡긴다.
 - 감독 쪽은 작업 세션 매니저의 `war-room/STATUS.md`·`war-room/DECISIONS.md`·`war-room/LESSONS.md`를 쓰지 않는다. 예외: 장소 목록 `war-room/PLACES.md`와 롤 파일 `war-room/roles/<id>.md`의 `# 장소` 줄은 감독 세션에서 pm이 쓴다 (사용자가 말하거나 답한 위치를 감독이 넘기면 묻지 않고 `PLACES.md` `## 어디에 두나` 기준으로 둘 곳을 골라 운영·정리 규칙대로 쓰고, 도구로 상태가 확인된 줄은 지운다. 작업 세션에서는 매니저가 쓴다). 감독 쪽 결정은 `war-room/commander/DECISIONS.md`, 교훈은 `war-room/commander/LESSONS.md`에 pm이 쓴다. 예외: 감독을 지정할 때 STATUS `## 진행 중`에 예전 형식 세션 줄(`세션 · 맡은 범위 · 위치 · …`)이 있으면, 보드로 옮긴 뒤 지정 요청을 받은 세션이 그 줄을 한 번 지운다 (`war-room-commander` 스킬 2절 8단계). 연결 워크트리 작업 세션도 쓰지 않는다 (`work-session.md` 2절).
 - 같은 내용을 두 군데 원본으로 두지 않는다.
 

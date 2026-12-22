@@ -27,6 +27,7 @@ war-room/archive/ 폴더는 14판부터 쓰지 않는다. 있으면 지우지 �
 종료 코드: 0 정상, 1 반영할 것 없음(버전 같음, places는 옮길 것 없음), 2 프로젝트가 더 새 버전,
 3 멈춤(미커밋 변경·형식 오류) 또는 검사 ✗(옛 장소 목록에 옮기지 못한 줄이 남음 등).
 """
+import datetime
 import json
 import os
 import re
@@ -312,7 +313,12 @@ def place_key(line):
 
 def place_date(line):
     last = line.split(' · ')[-1].strip()
-    return last if re.fullmatch(r'\d{4}-\d{2}-\d{2}', last) else ''
+    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', last):
+        return None
+    try:
+        return datetime.date.fromisoformat(last)
+    except ValueError:
+        return None
 
 
 def places_role_hint(wr, pv):
@@ -349,7 +355,8 @@ def places_plan(wr):
                 q['add'].append((sec, line))
             elif cur != line:
                 # 같은 부르는 말(한 대상은 한 줄): 확인한 날이 더 늦은 줄을 남긴다. 같거나 모르면 war-room/PLACES.md 줄을 남긴다
-                if place_date(line) <= place_date(cur):
+                incoming, current = place_date(line), place_date(cur)
+                if incoming is None or current is None or incoming <= current:
                     q['keep'].append((cur, line))
                     continue
                 if any(c == cur for _, c in q['add']):

@@ -376,8 +376,7 @@ class Upgrade13To14Test(ScriptCase):
                     out[os.path.relpath(path, wr)] = f.read()
         return out
 
-    def test_template_is_version_14_without_archive_words(self):
-        self.assertEqual(TEMPLATE_VERSION, 14)
+    def test_template_has_no_manager_archive(self):
         template = os.path.join(SKILLS, 'war-room', 'template')
         self.assertFalse(os.path.exists(os.path.join(template, 'archive')))
         for rel in ('DECISIONS.md', 'LESSONS.md', 'STATUS.md', 'PLACES.md'):
@@ -440,7 +439,7 @@ class Upgrade13To14Test(ScriptCase):
         applied = self.run_script('apply', wr)
         self.assertIn('config.json: maxAttempts 1 → 2', applied.stdout)
         cfg = json.loads(self.text(wr, 'config.json'))
-        self.assertEqual((cfg['templateVersion'], cfg['maxAttempts']), (14, 2))
+        self.assertEqual((cfg['templateVersion'], cfg['maxAttempts']), (TEMPLATE_VERSION, 2))
         self.assertEqual(cfg['roles'], {'manager': True, 'evaluator': True})
 
     def test_max_attempts_other_values_are_the_users(self):
@@ -500,6 +499,53 @@ class Upgrade13To14Test(ScriptCase):
         self.assertNotIn('머리말 3행만 바뀜', second.stdout)
         self.assertEqual(self.tree(wr), after_first)
         self.assertEqual(self.run_script('check', wr).returncode, 1)
+
+
+class Upgrade14To15Test(ScriptCase):
+    def test_pm_approval_rule_is_replaced_and_project_rules_are_kept(self):
+        pm_path = 'commander/roles/pm.md'
+        old_rule = '- 승인 줄 없이 `commander/commander.md`·`commander/roles/*.md` 고치기, 승인된 문장 밖으로 넓혀 고치기'
+        project_rules = '# 프로젝트별 규칙\n\n- 담당자가 보고를 확인한다.\n'
+        old_pm = f'---\nname: pm\nmodel: haiku\n---\n\n# 하지 않는 일\n\n{old_rule}\n\n{project_rules}'
+        wr = self.project({
+            'config.json': '{"templateVersion": 14, "roles": {"commander": true}}\n',
+            pm_path: old_pm,
+        })
+
+        checked = self.run_script('check', wr)
+        self.assertEqual(checked.returncode, 0, checked.stdout)
+        self.assertNotIn('옮길 사용자 문장', checked.stdout)
+        self.assertEqual(self.text(wr, pm_path), old_pm)
+
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout)
+        self.assertEqual(json.loads(self.text(wr, 'config.json'))['templateVersion'], TEMPLATE_VERSION)
+        new_pm = self.text(wr, pm_path)
+        self.assertNotIn(old_rule, new_pm)
+        self.assertIn('대상 파일이 150줄 미만', new_pm)
+        self.assertIn('model: haiku', new_pm)
+        self.assertTrue(new_pm.endswith(project_rules))
+
+
+class PlacesMergeTest(ScriptCase):
+    def test_only_a_verifiably_newer_commander_row_replaces_current(self):
+        for current, incoming, replace in (
+            ('미확인', '2025-01-01', False),
+            ('2025-01-01', '미확인', False),
+            ('2025-01-01', '2025-02-29', False),
+            ('2025-01-01', '2025-01-01', False),
+            ('2025-01-01', '2025-01-02', True),
+        ):
+            with self.subTest(current=current, incoming=incoming):
+                local = f'- 가이드 · 문서 · 주소=LOCAL, 도구=웹 · 팀 공유 · {current}'
+                old = f'- 가이드 · 문서 · 주소=OLD, 도구=웹 · 팀 공유 · {incoming}'
+                wr = self.project({'PLACES.md': f'## 문서 URL\n{local}\n',
+                                   'commander/PLACES.md': f'## 문서 URL\n{old}\n'})
+                result = self.run_script('places', wr)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                rows = self.text(wr, 'PLACES.md').splitlines()
+                self.assertIn(old if replace else local, rows)
+                self.assertNotIn(local if replace else old, rows)
 
 
 class PlacesRoleHintTest(ScriptCase):

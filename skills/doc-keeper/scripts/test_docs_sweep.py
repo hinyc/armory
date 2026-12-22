@@ -1,8 +1,10 @@
 """docs.py sweep: --apply 없이는 목록만, --apply일 때만 지우고 옮긴다."""
+import datetime
 import json
 import unittest
 
 import testkit
+from dockeeper import sweep
 from testkit import TempDocsCase, set_age, template_doc, template_guide_doc, write
 
 
@@ -18,6 +20,38 @@ class SweepRawTest(TempDocsCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("raw/오래된_로그.txt", result.stdout)
         self.assertTrue(path.exists())
+
+    def test_raw_directory_symlink_never_followed(self):
+        outside = self.docs.parent / "outside"
+        log = write(outside, "old.txt", "log")
+        set_age(log, 800)
+        (outside / "empty").mkdir()
+        (self.docs / "raw").symlink_to(outside, target_is_directory=True)
+        for args in (("sweep",), ("sweep", "--apply"), ("build",)):
+            with self.subTest(args=args):
+                result = self.cli(*args)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("old.txt", result.stdout)
+                self.assertEqual(log.read_text(), "log")
+                self.assertTrue((outside / "empty").is_dir())
+                self.assertFalse((outside / ".gitignore").exists())
+
+    def test_apply_rechecks_directory_links_after_planning(self):
+        path = self.old_raw("sub/log.txt")
+        plan = sweep.plan_sweep(self.docs, 14, datetime.date.fromisoformat(testkit.TODAY))
+        outside = path.parent.rename(self.docs.parent / "outside")
+        path.parent.symlink_to(outside, target_is_directory=True)
+        with self.assertRaises(OSError):
+            sweep.apply_plan(self.docs, plan)
+        self.assertTrue((outside / "log.txt").exists())
+
+    def test_apply_checks_config_link_before_deleting(self):
+        log = self.old_raw()
+        target = write(self.docs.parent, "outside", "{}")
+        (self.docs / ".doc-keeper.json").symlink_to(target)
+        self.assertEqual(self.cli("sweep", "--apply").returncode, 1)
+        self.assertTrue(log.exists())
+        self.assertEqual(target.read_text(), "{}")
 
     def test_apply_deletes_old_raw(self):
         path = self.old_raw()
@@ -80,6 +114,15 @@ class SweepArchiveTest(TempDocsCase):
         text = template_doc("meeting.md", name, updated=updated, **{"status: draft ": "status: archived "})
         return write(self.docs, f"meetings/{name}.md", text)
 
+    def test_apply_refuses_archive_month_link_before_moving(self):
+        doc = self.archived_meeting()
+        archive = self.docs / "archive"
+        archive.mkdir()
+        (archive / "2026-12").symlink_to(self.docs.parent, target_is_directory=True)
+        self.assertNotEqual(self.cli("sweep", "--apply").returncode, 0)
+        self.assertTrue(doc.exists())
+        self.assertFalse((self.docs.parent / doc.name).exists())
+
     def test_list_only_keeps_archived_doc_in_place(self):
         path = self.archived_meeting()
         out = self.cli("sweep").stdout
@@ -96,6 +139,16 @@ class SweepArchiveTest(TempDocsCase):
         self.assertFalse(path.with_suffix(".html").exists())
         self.assertTrue((self.docs / "archive/2026-12/2026-12-01_주간.md").is_file())
         self.assertNotIn("2026-12-01_주간", self.read("INDEX.md"))
+
+    def test_apply_preserves_manual_html_next_to_archived_doc(self):
+        path = self.archived_meeting()
+        html = path.with_suffix(".html")
+        html.write_text("<p>직접 작성한 회의 자료</p>", encoding="utf-8")
+
+        result = self.cli("sweep", "--apply")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse(path.exists())
+        self.assertEqual(html.read_text(encoding="utf-8"), "<p>직접 작성한 회의 자료</p>")
 
     def test_existing_archive_target_is_not_overwritten(self):
         path = self.archived_meeting()

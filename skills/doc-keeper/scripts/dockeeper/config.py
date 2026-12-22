@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-from . import schema
+from . import paths, schema
 
 _WHITESPACE = re.compile(r"\s", re.UNICODE)
 
@@ -71,4 +71,4 @@ def validate(config: Dict[str, object]) -> List[str]:
 
 def save(root: Path, config: dict) -> None:
     text = json.dumps(config, ensure_ascii=False, indent=2) + "\n"
-    (root / schema.CONFIG_NAME).write_text(text, encoding="utf-8")
+    paths.write_output(root, root / schema.CONFIG_NAME, text)

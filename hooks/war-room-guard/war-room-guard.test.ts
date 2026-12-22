@@ -119,8 +119,10 @@ test('guardText: 스크린샷·브라우저 확인·긴 출력은 매니저가 �
   expect(text).toContain('결론만 받는다')
 })
 
-test('guardText: 중·상 일을 끝내면 /clear를 권한다', () => {
-  expect(guardOf('/proj/war-room')).toContain('/clear')
+test('guardText: 중·상 일 뒤 /clear를 권하되 감독 세션은 권유·실행에서 제외한다', async ($, on) => {
+  engineBeneath(on, '/proj', { '/proj/war-room/config.json': '{"roles":{"manager":true,"commander":true}}' })
+  const notice = at(await compose($), 2).text
+  expect(notice).toContain('중·상 일 뒤 보고에서 새 일 전 /clear를 권한다 (감독 세션은 /clear 권유·실행 금지)')
 })
 
 test('guardText: 컨텍스트가 부족하면 managerCompactAt 상향을 제안하되 승인 전에는 config를 고치지 않는다', () => {
@@ -129,8 +131,14 @@ test('guardText: 컨텍스트가 부족하면 managerCompactAt 상향을 제안�
   expect(text).toContain('승인')
 })
 
-test('guardText는 1900바이트 이하다', () => {
-  expect(new TextEncoder().encode(guardOf('/proj/war-room')).length).toBeLessThanOrEqual(1900)
+test('guardText는 짧은 경로를 유지하고 긴 경로에서도 지침을 생략하지 않고 1900바이트 이하다', () => {
+  const short = guardOf('/proj/war-room')
+  expect(short).toContain('/proj/war-room')
+  for (const dir of ['/proj/war-room', '/work/'.repeat(50) + 'war-room', '/' + '개발😀'.repeat(10) + '/war-room']) {
+    const text = guardOf(dir)
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(1900)
+    expect(text.split('\n').slice(2)).toEqual(short.split('\n').slice(2))
+  }
 })
 
 test('roles.commander가 true여도 compose에는 감독 지침을 넣지 않는다(제출 context로 옮김)', async ($, on) => {

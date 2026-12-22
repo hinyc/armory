@@ -35,6 +35,13 @@ test('isCommanderSession: 켜짐·맡음·일치만 true (대소문자 무시)',
   expect(isCommanderSession(ON, board({ id: ID.toUpperCase() }), ID)).toBe(true)
 })
 
+test('isCommanderSession: UUID 뒤의 설명은 공백으로 구분하고 붙어 있는 접미사는 거부한다', () => {
+  expect(isCommanderSession(ON, board({ id: `${ID} (담당)` }), ID)).toBe(true)
+  for (const suffix of ['xyz', '_', '추가', '-', '0']) {
+    expect(isCommanderSession(ON, board({ id: ID + suffix }), ID)).toBe(false)
+  }
+})
+
 test('isCommanderSession: 그 밖은 모두 false', () => {
   const off = (c: string, b: string | undefined = board(), id = ID) => isCommanderSession(c, b, id)
   expect(off('{"enabled":false,"roles":{"commander":true}}')).toBe(false)
@@ -294,12 +301,14 @@ test('reminder: 원격(bridge) 제출에도 담당 감독 세션이면 붙는다
   expect(hasReminder(await send($, { origin: { kind: 'bridge' } }))).toBe(true)
 })
 
-test('reminder: 위임 전환 지침과 같이 붙으면 commander 쪽이 앞이다', async ($, on) => {
+test('reminder: 감독 알림 뒤에 붙는 위임 전환 지침도 감독 세션을 /clear 권유·실행에서 제외한다', async ($, on) => {
   const cur = { tokens: 0 }
   setup(on, { config: ON, board: board(), tokens: () => cur.tokens })
   await send($)
   cur.tokens = 120000
-  expect((await send($, { context: ['앞'] })).context).toEqual(['앞', commanderReminder(), delegateText()])
+  const { context } = await send($, { context: ['앞'] })
+  expect(context).toEqual(['앞', commanderReminder(), delegateText()])
+  expect(context?.[2]).toContain('새 일 전 /clear를 권한다 (감독 세션은 /clear 권유·실행 금지)')
 })
 
 test('commanderText: 400바이트 이하, 작업 세션·작업 에이전트·하 등급 금지 뜻 포함, 긴 절대 경로 dir에도 같은 값', () => {
