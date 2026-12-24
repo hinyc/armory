@@ -7,7 +7,7 @@ import { findEnabledWarRoom } from './find'
 import { isAgentSession, readLimits, readTokens, reached } from './limits'
 
 export const COMPACT_INSTRUCTIONS =
-  'war-room 매니저 대화다. 요약에 war-room/STATUS.md의 진행 중 항목(담당 롤·시도 n/최대·마지막 판정), 이번 대화에서 정한 결정과 이유, 남은 일과 다음 할 일, 사용자가 아직 답하지 않은 질문을 빠짐없이 남긴다. 파일 내용·긴 출력은 줄이고 결론만 남긴다.'
+  'war-room 매니저 대화다. 요약에 진행 중인 일(담당 롤·시도 n/최대·마지막 판정, STATUS에 안 적었어도), 이번 대화에서 정한 결정과 이유, 남은 일과 다음 할 일, 사용자가 아직 답하지 않은 질문을 빠짐없이 남긴다. 파일 내용·긴 출력은 줄이고 결론만 남긴다.'
 
 // delegate.ts의 같은 키. 참조는 이 파일 안의 리터럴 const여야 해서 따로 적는다.
 const DELEGATE_SENT = { plugin: 'armory', key: 'delegateSent' } as const
