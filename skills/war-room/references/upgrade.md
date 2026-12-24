@@ -41,7 +41,7 @@
 
 | 파일 | 템플릿으로 바꾸는 부분 | 그대로 두는 부분 |
 |---|---|---|
-| `roles/manager.md` | `# 프로젝트별 규칙` 제목 위 전부 (frontmatter 포함, `model` 줄도 템플릿 값) | `# 프로젝트별 규칙` 절 전체 |
+| `roles/manager.md` | `# 프로젝트별 규칙` 제목 위 전부 (frontmatter 포함, `model` 줄도 템플릿 값) | `# 프로젝트별 규칙` 절 전체 (소제목도 더하거나 바꾸지 않는다). 예외: 절이 15판까지의 템플릿 예시 그대로면(빈 줄 제외 글자 그대로) 새 템플릿의 절(소제목 `프로젝트 한눈에`·`검사 명령`·`커밋·배포`·`지킬 것`)로 바꾸고 출력에 알린다 |
 | `roles/evaluator.md` (있을 때만) | 같음 | `# 프로젝트별 규칙` 절, frontmatter `model` 값 |
 | `commander/commander.md`, `commander/roles/po.md`·`pm.md`·`tpm.md` (`war-room/commander/` 디렉터리가 있을 때만, 템플릿은 `war-room-commander` 스킬의 `template/commander/`) | `# 프로젝트별 규칙` 제목 위 전부 (frontmatter 포함, 단 `model` 줄은 프로젝트 값을 지키고 프로젝트에 `model` 줄이 없으면 템플릿 값) | `# 프로젝트별 규칙` 절 전체, frontmatter `model` 값. 디렉터리가 없으면 아무것도 만들지 않고, 디렉터리는 있는데 개별 파일이 없으면 그 파일은 만들지 않고 건너뛴다 (`commander/roles/po.md: 없음, 건너뜀`) |
 | `config.json` | 템플릿에만 있는 키 추가, `templateVersion`. 이전 규칙: 프로젝트 `templateVersion`(없으면 1)이 4보다 낮고 `maxAttempts`가 3이면 1로 바꾼다 (`check`가 `maxAttempts 3 → 1`로 보인다). `templateVersion`이 13 이하이고 `maxAttempts`가 1이면 2로 바꾸고 반영 요약에 알린다 (다른 값은 그대로). 한계: 옛 기본값 3·1과 사용자가 일부러 적은 같은 값을 구분하지 않는다. 원래 값을 쓰려면 반영 뒤 다시 적는다 | 이미 있는 키의 값(위 이전 규칙 제외, 3과 1이 아닌 `maxAttempts`와 14 이상 프로젝트는 그대로), `roles` 전체 |

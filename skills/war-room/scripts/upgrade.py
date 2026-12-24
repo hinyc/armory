@@ -23,6 +23,7 @@ war-room/DECISIONS.md·commander/DECISIONS.md의 3행(머리말)이 옛 템플�
 이미 새 문구면 그대로 두고, 다르면(사용자가 고침) 바꾸지 않고 "그대로 둠"으로 보이고, 파일이 없으면 건너뛴다. 결정 항목은 건드리지 않는다.
 war-room/LESSONS.md의 3행(머리말)과 war-room/PLACES.md의 `* 지금 상태를 보는 문서다.` 줄도 같은 방식으로(옛 문구와 글자 그대로 같을 때만) 바꾼다.
 config.json의 maxAttempts가 옛 기본값(4판 미만 3, 14판 미만 1)과 같으면 새 기본값으로 옮기고 반영 요약에 보인다 (다른 값은 사용자 값이다).
+manager.md `# 프로젝트별 규칙` 절이 옛 템플릿 예시 그대로면 새 템플릿의 절로 바꾼다 (한 줄이라도 다르면 그대로 둔다).
 war-room/archive/ 폴더는 14판부터 쓰지 않는다. 있으면 지우지 않고 지워도 된다는 안내만 낸다.
 종료 코드: 0 정상, 1 반영할 것 없음(버전 같음, places는 옮길 것 없음), 2 프로젝트가 더 새 버전,
 3 멈춤(미커밋 변경·형식 오류) 또는 검사 ✗(옛 장소 목록에 옮기지 못한 줄이 남음 등).
@@ -41,6 +42,11 @@ TEMPLATE = os.path.join(SKILL, 'template')
 HISTORY = os.path.join(SKILL, 'template-history')
 MARK = '# 프로젝트별 규칙'
 ROLES = ('manager', 'evaluator')
+# 15판까지 manager.md `# 프로젝트별 규칙` 절에 들어 있던 예시 (빈 줄 제외, 마지막 줄은 판마다 다름).
+# 절이 이 중 하나와 같으면 사용자가 채운 적이 없는 것이라 새 템플릿의 절로 바꾼다.
+OLD_MANAGER_RULES = tuple(
+    (MARK, '여기에 이 프로젝트에서 매니저가 지킬 규칙을 적는다. 예:', '- 모든 작업은 끝나기 전에 `pnpm test`를 돌린다', last)
+    for last in ('- 커밋 메시지는 `feat:`·`fix:` 형식으로 쓴다', '- 커밋은 사용자가 요청할 때만 한다'))
 # 감독 템플릿은 war-room-commander 스킬에 있다 (PLACES_REFS와 같은 SKILL 기준 해석). (프로젝트 war-room 기준 경로, 대조 목록 이름)
 COMMANDER_TEMPLATE = os.path.join(os.path.dirname(SKILL), 'war-room-commander', 'template', 'commander')
 COMMANDER_FILES = (
@@ -84,6 +90,11 @@ def split_role(text):
         if line.strip() == MARK:
             return '\n'.join(lines[:i]), '\n'.join(lines[i:])
     return None
+
+
+def example_only(role, proj):
+    """manager.md의 프로젝트 몫이 옛 템플릿 예시 그대로인지."""
+    return role == 'manager' and tuple(l.strip() for l in proj.split('\n') if l.strip()) in OLD_MANAGER_RULES
 
 
 def counted(line):
@@ -679,6 +690,7 @@ def plan(wr):
                 p['moves'].append((role, s))
         target = set_model(tparts[0], frontmatter_model(parts[0])) if role == 'evaluator' else tparts[0]
         p['roles'][role] = {'changed': parts[0].strip() != target.strip(), 'old': old,
+                            'example': example_only(role, parts[1]),
                             'fm': dropped_frontmatter(parts[0], tparts[0], history, role == 'evaluator')}
 
     p['commander'] = {}
@@ -737,6 +749,8 @@ def report(p):
             n = sum(1 for m in p['moves'] if m[0] == role)
             state = '템플릿 부분 교체' if r['changed'] else '템플릿 부분 같음'
             print(f"roles/{role}.md: {state}, 옛 템플릿 문장 {r['old']}줄 버림, 사용자 문장 {n}줄 옮김{dropped_note(r['fm'])}")
+            if r['example']:
+                print(f'roles/{role}.md: 예시만 있는 "{MARK}" 절을 새 소제목으로 바꿈')
     for rel, r in p['commander'].items():
         if r is None:
             print(f'{rel}: 없음, 건너뜀')
@@ -793,7 +807,9 @@ def apply(wr, p, drop):
         path = os.path.join(wr, 'roles', f'{role}.md')
         text = read(path)
         upper, proj = split_role(text)
-        tupper, _ = split_role(read(os.path.join(TEMPLATE, 'roles', f'{role}.md')))
+        tupper, tproj = split_role(read(os.path.join(TEMPLATE, 'roles', f'{role}.md')))
+        if r['example']:
+            proj = tproj
         new_upper = set_model(tupper, frontmatter_model(text)) if role == 'evaluator' else tupper
         moved = [s for rl, s in keep if rl == role]
         new_proj = proj.rstrip('\n')

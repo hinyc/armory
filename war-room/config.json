@@ -5,9 +5,9 @@
   "suggestRoles": true,
   "roles": {
     "manager": true,
-    "skill-author": true,
-    "template-dev": true,
-    "mod-dev": true,
+    "skill-docs": true,
+    "templates": true,
+    "mods": true,
     "release": true,
     "evaluator": true
   }

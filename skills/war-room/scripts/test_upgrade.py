@@ -103,6 +103,49 @@ class ScriptCase(unittest.TestCase):
             return f.read()
 
 
+OLD_RULES_HEAD = '여기에 이 프로젝트에서 매니저가 지킬 규칙을 적는다. 예:'
+OLD_RULES_TEST = '- 모든 작업은 끝나기 전에 `pnpm test`를 돌린다'
+OLD_RULES_COMMITS = ('- 커밋 메시지는 `feat:`·`fix:` 형식으로 쓴다', '- 커밋은 사용자가 요청할 때만 한다')
+
+
+def old_manager(*rules):
+    return '\n'.join(['---', 'name: manager', '---', '', '# 역할', '', '메인 세션이 맡는다. 서브에이전트로 띄우지 않는다.', '',
+                      '# 프로젝트별 규칙', '', *rules, ''])
+
+
+class ManagerRulesTest(ScriptCase):
+    def apply(self, text):
+        wr = self.project({'config.json': '{"templateVersion": 15, "roles": {}}\n', 'roles/manager.md': text})
+        check = self.run_script('check', wr)
+        self.assertEqual(self.text(wr, 'roles/manager.md'), text)
+        result = self.run_script('apply', wr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return check.stdout, self.text(wr, 'roles/manager.md')
+
+    def test_untouched_example_is_replaced_by_new_section(self):
+        with open(os.path.join(SKILLS, 'war-room', 'template', 'roles', 'manager.md'), encoding='utf-8') as f:
+            template = f.read()
+        for commit in OLD_RULES_COMMITS:
+            out, after = self.apply(old_manager(OLD_RULES_HEAD, '', OLD_RULES_TEST, commit))
+            self.assertIn('예시만 있는', out)
+            self.assertEqual(after.rstrip('\n'), template.rstrip('\n'))
+
+    def test_user_rules_are_kept_once(self):
+        rules = (OLD_RULES_HEAD, '', OLD_RULES_TEST, OLD_RULES_COMMITS[0], '- 배포는 금요일에 하지 않는다')
+        out, after = self.apply(old_manager(*rules))
+        self.assertNotIn('예시만 있는', out)
+        self.assertEqual(after.split('# 프로젝트별 규칙\n\n')[-1], '\n'.join(rules) + '\n')
+        self.assertNotIn('## 프로젝트 한눈에', after)
+
+    def test_moved_line_goes_after_new_section(self):
+        text = old_manager(OLD_RULES_HEAD, '', OLD_RULES_TEST, OLD_RULES_COMMITS[1]).replace(
+            '띄우지 않는다.', '띄우지 않는다.\n직접 더한 윗줄 규칙')
+        _, after = self.apply(text)
+        self.assertNotIn(OLD_RULES_TEST, after)
+        self.assertTrue(after.endswith('- (템플릿 반영 때 옮김) 직접 더한 윗줄 규칙\n'))
+        self.assertEqual(after.count('## 지킬 것'), 1)
+
+
 class DecisionsHeadTest(ScriptCase):
     def test_old_head_is_swapped_by_apply_not_check(self):
         files = {'DECISIONS.md': decisions('# 결정 로그', OLD_MANAGER),
