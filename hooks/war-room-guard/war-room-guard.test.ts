@@ -93,6 +93,11 @@ test('작업 폴더를 읽지 못해도 기본 섹션을 그대로 돌려준다'
 
 const guardOf = (dir: string) => guardText(dir)
 
+test('guardText: 새 위임 첫 줄과 옛 "너는 …" 지시를 모두 서브에이전트로 알아보게 한다', () => {
+  const text = guardOf('/proj/war-room')
+  expect(text).toContain('"서브에이전트로 맡은 …"·"너는 …"으로 시작하는 위임 지시')
+})
+
 test('guardText: 배정 줄에 에이전트 수 예정과 초과 이유를 적게 한다', () => {
   const text = guardOf('/proj/war-room')
   expect(text).toContain('에이전트 n개 예정')
