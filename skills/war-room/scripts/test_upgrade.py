@@ -58,6 +58,22 @@ OLD_PLACES_STATE_13 = (
     '* 지금 상태를 보는 문서다. 이 프로젝트에 실제로 관련 있거나 영향을 주는 내용만 적고, 같은 내용은 최신 것만 남긴다. 이력은 git log와 archive에서 본다 (war-room 스킬 references/state-docs.md 0절).')
 OLD_STATUS_13 = (
     '> 지금 상태를 보는 문서다. 이 프로젝트에 실제로 관련 있거나 영향을 주는 내용만 적고, 같은 내용은 최신 것만 남긴다. 이력은 git log와 archive에서 본다 (war-room 스킬 references/state-docs.md 0절). 진행도·문제·막힌 이유·하고 있는 일을 적고 끝난 일은 지운다. 매니저가 작업이 끝날 때마다 바뀐 절만 고친다. 통째로 다시 쓰지 않는다.')
+ROW = '- 주문 명세(명세서) · 문서 · 주소=https://example.com/order, 도구=웹 · 주문을 바꿀 때 · 2026-01-05'
+
+
+def old_places_template(*rows, before_rules=(), extra_rules=()):
+    """템플릿 14·15판의 PLACES.md(규칙 본문 + `---` + 장소 줄). git 이력의 마지막 규칙 본문 판을 쓴다."""
+    repo = os.path.dirname(SKILLS)
+    rel = 'skills/war-room/template/PLACES.md'
+    shown = subprocess.run(['git', '-C', repo, 'show', f'cf30eda:{rel}'], capture_output=True, text=True, check=True)
+    lines = shown.stdout.split('\n')
+    lines[2:2] = list(before_rules)
+    end = lines.index('---')
+    lines[end:end] = list(extra_rules)
+    text = '\n'.join(lines)
+    return text.replace('## 파일·폴더\n\n* 없음', '## 파일·폴더\n\n' + '\n'.join(rows)) if rows else text
+
+
 BODY = ['', '<!-- 형식', '## YYYY-MM-DD · 결정 제목', '-->', '', '## 2026-01-01 · 예시 결정', '', '- 결정: 항목 A', '']
 
 
@@ -403,13 +419,6 @@ class Upgrade13To14Test(ScriptCase):
         }
         return self.project({**files, **(extra or {})})
 
-    def places(self, old_line):
-        with open(os.path.join(SKILLS, 'war-room', 'template', 'PLACES.md'), encoding='utf-8') as f:
-            text = f.read()
-        new_line = next(l for l in text.split('\n') if l.startswith('* 지금 상태를 보는 문서다.'))
-        self.assertNotEqual(new_line, old_line)
-        return text.replace(new_line, old_line, 1), new_line
-
     def tree(self, wr):
         out = {}
         for base, _, names in os.walk(wr):
@@ -456,23 +465,6 @@ class Upgrade13To14Test(ScriptCase):
         text = self.text(wr, 'STATUS.md')
         self.assertNotIn('archive', text)
         self.assertIn('## 진행 중', text)
-
-    def test_v13_places_state_line_is_swapped_and_rules_kept(self):
-        old_places, new_line = self.places(OLD_PLACES_STATE_13)
-        wr = self.v13_project(extra={'PLACES.md': old_places})
-        checked = self.run_script('check', wr)
-        self.assertIn('PLACES.md: 머리말 한 줄을 새 템플릿 문구로 바꿈', checked.stdout)
-        self.assertEqual(self.text(wr, 'PLACES.md'), old_places)
-        applied = self.run_script('apply', wr)
-        self.assertEqual(applied.returncode, 0, applied.stdout)
-        self.assertEqual(self.text(wr, 'PLACES.md'), old_places.replace(OLD_PLACES_STATE_13, new_line, 1))
-        self.assertNotIn('✗', applied.stdout)
-
-    def test_v13_places_state_line_edited_by_user_is_kept(self):
-        old_places, _ = self.places(OLD_PLACES_STATE_13 + ' 우리 팀 메모.')
-        wr = self.v13_project(extra={'PLACES.md': old_places})
-        self.run_script('apply', wr)
-        self.assertEqual(self.text(wr, 'PLACES.md'), old_places)
 
     def test_max_attempts_1_moves_to_2_and_is_reported(self):
         wr = self.v13_project(attempts=1)
@@ -532,8 +524,7 @@ class Upgrade13To14Test(ScriptCase):
         self.assertEqual(self.text(wr, 'commander/archive/2026-01.md'), '# 감독 옛 기록\n')
 
     def test_second_run_changes_nothing(self):
-        old_places, _ = self.places(OLD_PLACES_STATE_13)
-        wr = self.v13_project(extra={'PLACES.md': old_places, 'archive/2026-01.md': '# 옛 기록\n'})
+        wr = self.v13_project(extra={'PLACES.md': old_places_template(ROW), 'archive/2026-01.md': '# 옛 기록\n'})
         self.run_script('apply', wr)
         after_first = self.tree(wr)
         second = self.run_script('apply', wr)
@@ -565,7 +556,7 @@ class Upgrade14To15Test(ScriptCase):
         self.assertEqual(json.loads(self.text(wr, 'config.json'))['templateVersion'], TEMPLATE_VERSION)
         new_pm = self.text(wr, pm_path)
         self.assertNotIn(old_rule, new_pm)
-        self.assertIn('대상 파일이 150줄 미만', new_pm)
+        self.assertIn('references/records.md', new_pm)
         self.assertIn('model: haiku', new_pm)
         self.assertTrue(new_pm.endswith(project_rules))
 
@@ -647,6 +638,123 @@ class PlacesRoleHintTest(ScriptCase):
         checked = self.run_script('check', wr)
         self.assertEqual(checked.returncode, 1, checked.stdout)
         self.assertEqual(self.hint(checked.stdout), [])
+
+
+class PlacesBodyTest(ScriptCase):
+    """템플릿 16: PLACES.md의 규칙 본문을 새 머리말로 바꾼다. 장소 줄과 사용자 줄은 남긴다."""
+    CFG = '{"templateVersion": 15, "roles": {}}\n'
+    USER = ('* 우리 팀은 배포 문서를 위키에만 둔다.',
+            '| 종류 | 지우는 경우 | 확인 방법 |', '|---|---|---|', '| 배포 문서 | 분기가 끝남 | 위키 확인 |')
+
+    def upgrade(self, places):
+        wr = self.project({'config.json': self.CFG, 'PLACES.md': places})
+        checked = self.run_script('check', wr)
+        self.assertEqual(self.text(wr, 'PLACES.md'), places)
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        self.assertNotIn('✗', applied.stdout)
+        return wr, checked.stdout, applied.stdout
+
+    def template(self):
+        with open(os.path.join(SKILLS, 'war-room', 'template', 'PLACES.md'), encoding='utf-8') as f:
+            return f.read()
+
+    def test_template_is_short_and_current(self):
+        self.assertLessEqual(len(self.template().encode('utf-8')), 1536)
+        wr = self.project({'config.json': self.CFG, 'PLACES.md': self.template()})
+        self.assertIn('PLACES.md: 그대로', self.run_script('check', wr).stdout)
+
+    def test_untouched_rules_body_is_removed_and_rows_kept(self):
+        wr, checked, applied = self.upgrade(old_places_template(ROW))
+        self.assertIn('규칙 본문', checked)
+        self.assertEqual(self.text(wr, 'PLACES.md'), self.template().replace(
+            '## 파일·폴더\n\n* 없음', '## 파일·폴더\n\n' + ROW))
+        self.assertIn('통과', applied)
+
+    def test_user_lines_and_rows_survive(self):
+        places = old_places_template(ROW, before_rules=self.USER[:1], extra_rules=('## 우리 팀 규칙', '') + self.USER[1:])
+        wr, checked, _ = self.upgrade(places)
+        after = self.text(wr, 'PLACES.md').split('\n')
+        for line in self.USER + (ROW, '## 우리 팀 규칙'):
+            self.assertIn(line, after)
+        self.assertNotIn('## 운영 규칙', after)
+        self.assertNotIn('## 종류별 위치 규격', after)
+        self.assertIn(self.USER[0], checked)
+        self.assertLess(after.index(self.USER[0]), after.index('---'))
+        again = self.run_script('apply', wr)
+        self.assertEqual(again.returncode, 0, again.stdout)
+        self.assertEqual(self.text(wr, 'PLACES.md').split('\n'), after)
+
+    def test_edited_rule_keeps_its_section_heading(self):
+        places = old_places_template(ROW).replace('* 사용자가 확인한 값만 적는다.', '* 사용자가 확인한 값만 적는다. 팀장 확인도 받는다.')
+        wr, _, _ = self.upgrade(places)
+        after = self.text(wr, 'PLACES.md')
+        self.assertIn('## 운영 규칙\n\n* 사용자가 확인한 값만 적는다. 팀장 확인도 받는다.', after)
+        self.assertNotIn('## 줄 형식', after)
+
+    def test_user_level_one_heading_survives(self):
+        places = old_places_template(ROW, before_rules=('# 우리 팀 메모', ''))
+        wr, _, _ = self.upgrade(places)
+        after = self.text(wr, 'PLACES.md').split('\n')
+        self.assertIn('# 우리 팀 메모', after)
+        self.assertEqual(after.count('# 장소 목록'), 1)
+
+    def test_apply_shows_over_limit_documents(self):
+        long = '# 시행착오\n\n## 2000-01-01 · manager · 옛 교훈\n- 겪은 일: x\n'
+        wr = self.project({'config.json': self.CFG, 'LESSONS.md': long})
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout)
+        self.assertIn('war-room/LESSONS.md:3 · ', applied.stdout)
+        self.assertIn('옛 교훈', self.text(wr, 'LESSONS.md'))
+
+
+class StatusHeadUserLinesTest(ScriptCase):
+    """STATUS 머리말은 옛 템플릿 문구인 `>` 줄만 새 머리말로 바꾸고 사용자 `>` 줄은 남긴다."""
+    CFG = '{"templateVersion": 13, "roles": {}}\n'
+    USER = ('> 우리 팀: 배포 전에는 QA 확인을 받는다.', '> 갱신 담당은 당번이 맡는다.')
+
+    def test_user_quote_lines_survive_and_second_run_changes_nothing(self):
+        status = '\n'.join(['# 현재 상황', '', self.USER[0], OLD_STATUS_13, self.USER[1], '',
+                            '## 진행 중', '', '- 없음', ''])
+        wr = self.project({'config.json': self.CFG, 'STATUS.md': status})
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        head = self.text(wr, 'STATUS.md').split('\n## ')[0].split('\n')
+        with open(os.path.join(SKILLS, 'war-room', 'template', 'STATUS.md'), encoding='utf-8') as f:
+            new = [l for l in f.read().split('\n## ')[0].split('\n') if l.startswith('>')]
+        self.assertEqual([l for l in head if l.startswith('>')], [self.USER[0], *new, self.USER[1]])
+        first = self.text(wr, 'STATUS.md')
+        again = self.run_script('apply', wr)
+        self.assertNotIn('머리말 설명 갱신', again.stdout)
+        self.assertEqual(self.text(wr, 'STATUS.md'), first)
+
+
+class PlacesUserDividerTest(ScriptCase):
+    """장소 줄 아래에 사용자가 둔 `---`는 구분선이 아니다."""
+    CFG = '{"templateVersion": 15, "roles": {}}\n'
+
+    def test_divider_below_rows_keeps_rows_in_their_section(self):
+        places = old_places_template(ROW).replace('\n---\n', '\n', 1).rstrip('\n') + '\n\n---\n\n* 우리 팀 메모\n'
+        wr = self.project({'config.json': self.CFG, 'PLACES.md': places})
+        checked = self.run_script('check', wr)
+        self.assertNotIn(ROW, checked.stdout)
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        after = self.text(wr, 'PLACES.md')
+        self.assertIn('## 파일·폴더\n\n' + ROW, after)
+        self.assertNotIn('## 운영 규칙', after)
+        self.assertIn('* 우리 팀 메모', after)
+        self.run_script('apply', wr)
+        self.assertEqual(self.text(wr, 'PLACES.md'), after)
+
+    def test_rows_above_user_divider_still_count_when_merging(self):
+        with open(os.path.join(SKILLS, 'war-room', 'template', 'PLACES.md'), encoding='utf-8') as f:
+            places = f.read().replace('## 파일·폴더\n\n* 없음', '## 파일·폴더\n\n' + ROW) + '\n---\n'
+        wr = self.project({'config.json': self.CFG, 'PLACES.md': places,
+                           'commander/PLACES.md': '# 감독 장소 목록\n\n## 파일·폴더\n\n' + ROW + '\n'})
+        applied = self.run_script('apply', wr)
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        self.assertEqual(self.text(wr, 'PLACES.md').count(ROW), 1)
 
 
 if __name__ == '__main__':

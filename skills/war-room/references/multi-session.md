@@ -15,7 +15,7 @@
 ## 1. 역할과 지시 ID
 
 - 감독 세션은 배분·사용자 대화·위임만 한다. 구현·조사는 하 등급이라도 직접 하지 않는다. 요구 분석은 po, 보드 기록은 pm, 기계 확인·명령 검사·진행 검토는 tpm, 중간 점검은 `armory:evaluator`에 맡기고 결론만 받는다 (`war-room/commander/commander.md`).
-- 지시, 중간 점검을 띄울지, 머지 관문은 감독이 정한다. 기록은 pm이 한다.
+- 지시, 중간 점검을 띄울지, 머지 관문은 감독이 정한다. 기록은 pm이 한다 (모아 맡기는 때: `war-room-commander` 스킬 5절).
 - 메시지를 어떻게 옮기든(사용자가 붙여넣기, 세션 간 메시지 도구 `SendMessage`(열린 세션은 `ListAgents`, 사용자는 `/list-agents`), 이슈 댓글) 형식은 같다.
 - 새 작업 세션은 감독이 띄우지 않는다. 맞는 작업 세션이 보드에 없으면 감독은 임시 작업 에이전트(sonnet, 세션마다 동시 최대 4개)에 맡기고, 못 찾은 위치만 사용자에게 묻는다. 세션을 새로 열어야 하면 사용자에게 여는 명령을 안내한다 (`commander/commander.md` "세션이 없을 때").
 - 지시 ID: `<이슈 키 또는 작업 이름>-<세션 약칭>-<번호>`. 예: `ORDER-12-API-3`. 보고·판정·기록은 이 ID로 잇는다.
@@ -30,8 +30,8 @@
 ## 3. 문서와 기록 위치
 
 - 지휘 보드 `COMMAND.md`와 `war-room/commander/DECISIONS.md`·`war-room/commander/LESSONS.md`·`war-room/commander/TALLY.md`는 감독 롤 pm만 쓴다 (예외: 지정·이어받기·해제 때 `## 감독 자리`·`## 자리 이력`은 그 요청을 받은 세션). 누가 어느 절·파일을 언제 읽는지는 `war-room-commander` 스킬 6절. 작업 세션은 쓰지 않는다.
-- 감독 교훈은 pm이 `war-room-commander` 스킬 5·6절에 따라 반영한다. 같은 교훈이 두 번째이고 대상 파일이 150줄 미만이며 `# 프로젝트별 규칙` 절에 한 줄로 넣을 수 있으면 pm이 승인 없이 반영한다. 대상 파일이 150줄 이상이거나 그 절 밖을 고쳐야 하면 감독이 사용자에게 묻고, 승인받은 변경만 위임 프롬프트에 승인 줄을 넣어 pm에 맡긴다.
-- 감독 쪽은 작업 세션 매니저의 `war-room/STATUS.md`·`war-room/DECISIONS.md`·`war-room/LESSONS.md`를 쓰지 않는다. 예외: 장소 목록 `war-room/PLACES.md`와 롤 파일 `war-room/roles/<id>.md`의 `# 장소` 줄은 감독 세션에서 pm이 쓴다 (사용자가 말하거나 답한 위치를 감독이 넘기면 묻지 않고 `PLACES.md` `## 어디에 두나` 기준으로 둘 곳을 골라 운영·정리 규칙대로 쓰고, 도구로 상태가 확인된 줄은 지운다. 작업 세션에서는 매니저가 쓴다). 감독 쪽 결정은 `war-room/commander/DECISIONS.md`, 교훈은 `war-room/commander/LESSONS.md`에 pm이 쓴다. 예외: 감독을 지정할 때 STATUS `## 진행 중`에 예전 형식 세션 줄(`세션 · 맡은 범위 · 위치 · …`)이 있으면, 보드로 옮긴 뒤 지정 요청을 받은 세션이 그 줄을 한 번 지운다 (`war-room-commander` 스킬 2절 8단계). 연결 워크트리 작업 세션도 쓰지 않는다 (`work-session.md` 2절).
+- 감독 교훈 반영과 감독 문서에서 지우는 때는 `war-room-commander` 스킬 5·6절을 따른다. 승인 없이 넣지 못하는 것은 감독이 사용자에게 묻고, 승인받은 변경만 pm에 맡긴다.
+- 감독 쪽은 작업 세션 매니저의 `war-room/STATUS.md`·`war-room/DECISIONS.md`·`war-room/LESSONS.md`를 쓰지 않는다. 예외: 장소 목록 `war-room/PLACES.md`와 롤 파일 `war-room/roles/<id>.md`의 `# 장소` 줄은 감독 세션에서 pm이 쓴다 (사용자가 말하거나 답한 위치를 감독이 넘기면 묻지 않고 `references/places.md` `## 어디에 두나` 기준으로 둘 곳을 골라 그 문서의 운영·정리 규칙대로 쓰고, 도구로 상태가 확인된 줄은 지운다. 작업 세션에서는 매니저가 쓴다). 감독 쪽 결정은 `war-room/commander/DECISIONS.md`, 교훈은 `war-room/commander/LESSONS.md`에 pm이 쓴다. 예외: 감독을 지정할 때 STATUS `## 진행 중`에 예전 형식 세션 줄(`세션 · 맡은 범위 · 위치 · …`)이 있으면, 보드로 옮긴 뒤 지정 요청을 받은 세션이 그 줄을 한 번 지운다 (`war-room-commander` 스킬 2절 8단계). 연결 워크트리 작업 세션도 쓰지 않는다 (`work-session.md` 2절).
 - 같은 내용을 두 군데 원본으로 두지 않는다.
 
 | 무엇 | 어디 |
@@ -40,7 +40,7 @@
 | 감독 자리, 세션 사이 진행·판정·위험·결정 ID, 이어받기 상태 | 지휘 보드 `COMMAND.md`. 화면이 필요하면 `status-dashboard` 진행판(JSON)으로 세션·지시 절을 옮기고 보드에는 경로만 둔다 |
 | 감독 쪽 결정 원문(사용자·감독 결정, 위임 범위) | `war-room/commander/DECISIONS.md` (pm). 점검이 남은 결정 ID만 보드 `## 점검할 결정` |
 | 감독 쪽 교훈(감독·감독 롤의 시행착오, 연결 워크트리 보고의 `겪은 문제` 중 남길 것) | `war-room/commander/LESSONS.md` (pm). `war-room/LESSONS.md`가 아니다 |
-| 반복해 쓰는 위치(파일·폴더, 깃 저장소·이슈, 지라 사이트·키·보드, 문서 URL, 자주 쓰는 명령) | `war-room/PLACES.md`, 한 롤만 쓰는 줄은 그 롤 파일 `# 장소` (사용자가 확인한 값만, 묻지 않고 적는다. 규칙·둘 곳 기준은 `PLACES.md`의 운영·정리 규칙과 `## 어디에 두나`. 감독 세션은 pm, 작업 세션은 매니저가 쓴다). 감독 세션 자신은 읽지 않고 po가 PLACES와 `war-room/roles/*.md`의 `# 장소`를 함께 grep해 찾는다 |
+| 반복해 쓰는 위치(파일·폴더, 깃 저장소·이슈, 지라 사이트·키·보드, 문서 URL, 자주 쓰는 명령) | `war-room/PLACES.md`, 한 롤만 쓰는 줄은 그 롤 파일 `# 장소` (사용자가 확인한 값만, 묻지 않고 적는다. 규칙·둘 곳 기준은 `references/places.md`. 감독 세션은 pm, 작업 세션은 매니저가 쓴다). 감독 세션 자신은 읽지 않고 po가 PLACES와 `war-room/roles/*.md`의 `# 장소`를 함께 grep해 찾는다 |
 | 감독 지시의 일 종류별 횟수·맡은 롤·롤 제안 표시 | `war-room/commander/TALLY.md` (pm이 세고 po가 롤 제안). 작업 세션 `STATUS.md` `## 롤 후보`와 따로 센다 |
 | 세션 안의 시도·평가 | 작업 세션 보고 |
 
@@ -105,6 +105,8 @@
 4. 통합 검증이 최종 커밋 짝으로 통과
 5. 작업 세션마다 미커밋 변경 0, 보고 커밋 = 브랜치 HEAD
 6. 머지·push는 사용자 승인 뒤에 한다
+
+머지를 확인하면 pm에 맡겨 그 작업의 지시 줄·결정·관문 메모를 지우고 체크 칸을 `[ ]`로 되돌린다.
 
 ## 하지 않는 것
 

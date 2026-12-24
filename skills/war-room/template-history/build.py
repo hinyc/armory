@@ -4,7 +4,9 @@
 템플릿 반영(references/upgrade.md 3절)에서 프로젝트 롤 문서의 줄이
 옛 템플릿 문장인지, 사용자가 쓴 문장인지 가르는 데 쓴다.
 git 이력의 모든 버전과 작업 트리의 현재 버전에서 `# 프로젝트별 규칙` 위쪽 줄을 모은다.
-places는 롤 문서가 아니라 PLACES.md의 옛 머리말(첫 `## ` 앞의 `>` 줄과 `<!-- -->` 주석 블록 줄)을 모은다.
+places는 롤 문서가 아니라 PLACES.md의 옛 머리말·규칙 본문(첫 `---` 앞 전부, `---`가 없는 판은 첫 `## ` 앞의
+`>`·주석 줄)을 모은다. head-*는 상태 문서의 옛 머리말 3행을 모은다 (upgrade.py가 그 줄만 바꾼다).
+head-status는 STATUS.md의 옛 머리말 `>` 줄 전부를 모은다.
 
 사용: armory 저장소 루트에서 `python3 skills/war-room/template-history/build.py`
 """
@@ -22,7 +24,16 @@ FILES = {
     'po': ['skills/war-room-commander/template/commander/roles/po.md'],
     'pm': ['skills/war-room-commander/template/commander/roles/pm.md'],
     'tpm': ['skills/war-room-commander/template/commander/roles/tpm.md'],
-    'places': ['skills/war-room/template/PLACES.md'],
+    'places': ['skills/war-room/template/PLACES.md', 'skills/war-room-commander/template/commander/PLACES.md',
+               'skills/war-room-commander/template/PLACES.md'],
+    'head-status': ['skills/war-room/template/STATUS.md'],
+    'head-decisions': ['skills/war-room/template/DECISIONS.md'],
+    'head-lessons': ['skills/war-room/template/LESSONS.md'],
+    'head-commander-decisions': ['skills/war-room-commander/template/commander/DECISIONS.md',
+                                 'skills/war-room-commander/template/DECISIONS.md'],
+    'head-commander-lessons': ['skills/war-room-commander/template/commander/LESSONS.md',
+                               'skills/war-room-commander/template/LESSONS.md'],
+    'head-commander-tally': ['skills/war-room-commander/template/commander/TALLY.md'],
 }
 MARK = '# 프로젝트별 규칙'
 
@@ -38,11 +49,13 @@ def upper_lines(text):
     return out
 
 
-def head_lines(text):
-    """PLACES.md 옛 머리말 줄: 첫 `## ` 절 앞의 `>` 줄 전부와 `<!-- -->` 주석 블록 줄
-    (upgrade.py가 옛 머리말을 알아보는 데 쓴다). 새 템플릿은 `>`·주석이 없어 아무 줄도 더하지 않는다."""
+def places_lines(text):
+    """PLACES.md의 옛 머리말·규칙 본문 줄."""
+    lines = text.split('\n')
+    if '---' in lines:
+        return {l.strip() for l in lines[:lines.index('---')] if l.strip()}
     out, comment = set(), False
-    for line in text.split('\n'):
+    for line in lines:
         if line.startswith('## '):
             break
         t = line.strip()
@@ -52,8 +65,19 @@ def head_lines(text):
     return out
 
 
+def third_line(text):
+    lines = text.split('\n')
+    return {lines[2].rstrip('\r')} if len(lines) > 2 and lines[2].startswith('>') else set()
+
+
+def status_lines(text):
+    """STATUS.md 첫 `## ` 절 앞의 `>` 머리말 줄."""
+    return {l.rstrip() for l in text.split('\n## ', 1)[0].split('\n') if l.startswith('>')}
+
+
 for name, paths in FILES.items():
-    extract = head_lines if name == 'places' else upper_lines
+    extract = (places_lines if name == 'places' else status_lines if name == 'head-status'
+               else third_line if name.startswith('head-') else upper_lines)
     lines = set()
     for path in paths:
         revs = subprocess.check_output(['git', '-C', ROOT, 'log', '--format=%H', '--', path], text=True).split()
