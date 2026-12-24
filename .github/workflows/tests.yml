@@ -19,6 +19,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          # 업그레이드 테스트가 git 이력에서 옛 템플릿을 읽는다
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
