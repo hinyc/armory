@@ -3,6 +3,7 @@
 
 사용: python3 check_docs.py <프로젝트 루트>
 넘은 것마다 `<파일>:<줄> · <무엇이 얼마(상한 얼마)> · <할 일>` 한 줄, 없으면 `통과`.
+장소 줄 상한은 위치 칸을 뺀 바이트다. 옛 형식 장소 줄이 있으면 끝에 `정보:` 한 줄로 수를 알린다.
 종료 코드: 0 통과, 1 넘은 것 있음, 2 실행 오류. 없는 문서는 건너뛴다.
 """
 import datetime
@@ -10,13 +11,16 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I 로 돌려도 옆 모듈을 읽는다
+import places_body
+
 MAX_OUTPUT = 30
 # (war-room 기준 경로, 파일 상한, 검사 종류, 한 줄·한 항목 상한)
 DOCS = (
     ('STATUS.md', 8192, 'status', 400),
     ('DECISIONS.md', 8192, 'entry', 600),
     ('LESSONS.md', 4096, 'lesson', 200),
-    ('PLACES.md', 12288, 'places', 400),
+    ('PLACES.md', 12288, 'places', 200),
     ('COMMAND.md', 8192, 'line', 400),
     ('commander/DECISIONS.md', 8192, 'entry', 600),
     ('commander/LESSONS.md', 4096, 'lesson', 200),
@@ -29,6 +33,10 @@ DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
 # 인라인 코드 안의 `<!--`는 주석 시작이 아니다
 COMMENT_OPEN = re.compile(r'(`[^`]*`)|<!--')
 NONE_LINES = ('- 없음', '* 없음')
+# 옛 형식 장소 줄 `이름 · 종류 · 위치 · 쓰는 때 · 확인한 날`의 종류 이름. 새 형식은 `이름 · 위치 · 용도 · 꼭 알 것`
+PLACES_KINDS = ('파일', '폴더', '저장소', '이슈', 'PR', '지라', '지라티켓', '문서', '명령')
+# 인라인 코드 안의 ` · `는 칸 구분이 아니다
+CELL_BREAK = re.compile(r'(`[^`]*`)| · ')
 
 
 def size(text):
@@ -156,11 +164,49 @@ def check_entries(lines, limit, today, max_days=None):
     return found
 
 
-def check_places(lines, limit):
-    """장소 줄만 본다. 첫 `---`가 있으면 그 뒤(규칙 본문이 남은 옛 형식), 없으면 전부."""
-    start = next((i + 1 for i, (_, l, fenced) in enumerate(lines) if not fenced and l == '---'), 0)
-    return [(n, f'한 줄 {size(l)}바이트(상한 {limit})', '위치와 쓰는 때만 남긴다')
-            for n, l in bullets(lines[start:]) if size(l) > limit]
+def place_cells(line):
+    cells, start = [], 0
+    for m in CELL_BREAK.finditer(line):
+        if not m.group(1):
+            cells.append(line[start:m.start()])
+            start = m.end()
+    return cells + [line[start:]]
+
+
+def is_old_place(line):
+    cells = place_cells(line)
+    return len(cells) == 5 and cells[1].strip() in PLACES_KINDS
+
+
+def over_places(rows, limit):
+    """위치 칸(새 형식 2번째, 옛 형식 3번째)을 뺀 바이트가 상한을 넘은 줄."""
+    found = []
+    for number, line in rows:
+        cells = place_cells(line)
+        at = 2 if is_old_place(line) else 1
+        rest = size(line) - (size(cells[at]) if len(cells) > at else 0)
+        if rest > limit:
+            found.append((number, f'위치 칸 뺀 {rest}바이트(상한 {limit})', '용도와 꼭 알 것만 짧게 남긴다'))
+    return found
+
+
+def place_rows(lines):
+    """PLACES.md의 장소 줄. 첫 장소 줄보다 앞의 `---`가 있으면 그 뒤(규칙 본문이 남은 옛 파일), 없으면 전부."""
+    plain = [(i, l) for i, (_, l, fenced) in enumerate(lines) if not fenced]
+    first = next((i for i, l in plain if places_body.is_row(l)), len(lines))
+    start = next((i + 1 for i, l in plain if i < first and l == '---'), 0)
+    return bullets(lines[start:])
+
+
+def role_place_rows(lines):
+    """롤 파일 `# 장소` 절의 장소 줄."""
+    section, inside = [], False
+    for item in lines:
+        if not item[2] and item[1].startswith('# '):
+            inside = item[1] == '# 장소'
+        elif inside:
+            section.append(item)
+    return bullets(section)
 
 
 def check_document(text, kind, limit, today):
@@ -168,7 +214,7 @@ def check_document(text, kind, limit, today):
     if kind == 'status':
         return check_status(lines, limit, today)
     if kind == 'places':
-        return check_places(lines, limit)
+        return over_places(place_rows(lines), limit)
     if kind == 'line':
         return over_lines(lines, limit, '통과·중단된 것은 지우고 세부는 경로만 남긴다')
     return check_entries(lines, limit, today, LESSON_DAYS if kind == 'lesson' else None)
@@ -200,19 +246,53 @@ def check_commander(wr):
             if name not in COMMANDER_ALLOWED and not name.startswith('.')]
 
 
+def read_lines(path):
+    with open(path, 'rb') as f:
+        return visible_lines(f.read().decode('utf-8'))
+
+
+def role_files(wr):
+    folder = os.path.join(wr, 'roles')
+    if not os.path.isdir(folder):
+        return []
+    return [(f'roles/{name}', os.path.join(folder, name))
+            for name in sorted(os.listdir(folder)) if name.endswith('.md')]
+
+
+def check_roles(wr):
+    """롤 `# 장소` 줄. 옛 형식 줄은 롤 파일에서 상한을 본 적이 없어 세기만 한다."""
+    limit = next(spec[3] for spec in DOCS if spec[2] == 'places')
+    found = []
+    for rel, path in role_files(wr):
+        rows = [(n, l) for n, l in role_place_rows(read_lines(path)) if not is_old_place(l)]
+        found += [f'war-room/{rel}:{n} · {what} · {todo}' for n, what, todo in over_places(rows, limit)]
+    return found
+
+
+def old_place_count(root):
+    wr = os.path.join(root, 'war-room')
+    path = os.path.join(wr, 'PLACES.md')
+    rows = place_rows(read_lines(path)) if os.path.isfile(path) else []
+    for _, role in role_files(wr):
+        rows += role_place_rows(read_lines(role))
+    return sum(is_old_place(l) for _, l in rows)
+
+
 def run(root, today):
     wr = os.path.join(root, 'war-room')
     if not os.path.isdir(wr):
         raise OSError(f'{wr} 폴더가 없음')
     found = [line for spec in DOCS for line in check_file(wr, spec, today)]
-    return found + check_commander(wr)
+    return found + check_roles(wr) + check_commander(wr)
 
 
-def report(found):
-    if len(found) <= MAX_OUTPUT:
-        return found or ['통과']
-    shown = MAX_OUTPUT - 1
-    return found[:shown] + [f'… 외 {len(found) - shown}건']
+def report(found, old_places=0):
+    notes = [f'정보: 옛 형식 장소 줄 {old_places}개 (그대로 유효, 고칠 때 새 형식으로)'] if old_places else []
+    room = MAX_OUTPUT - len(notes)
+    if len(found) <= room:
+        return (found or ['통과']) + notes
+    shown = room - 1
+    return found[:shown] + [f'… 외 {len(found) - shown}건'] + notes
 
 
 def main(argv):
@@ -221,10 +301,11 @@ def main(argv):
         return 2
     try:
         found = run(argv[1], datetime.date.today())
+        old_places = old_place_count(argv[1])
     except (OSError, UnicodeDecodeError) as error:
         print(f'실행 오류: {error}', file=sys.stderr)
         return 2
-    print('\n'.join(report(found)))
+    print('\n'.join(report(found, old_places)))
     return 1 if found else 0
 
 

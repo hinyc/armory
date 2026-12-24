@@ -708,6 +708,61 @@ class PlacesBodyTest(ScriptCase):
         self.assertIn('옛 교훈', self.text(wr, 'LESSONS.md'))
 
 
+class PlacesFormat17Test(ScriptCase):
+    """템플릿 17: 장소 줄이 `이름 · 위치 · 용도 · 꼭 알 것`이다. 옛 형식 줄은 그대로 두고 사용자 줄을 잃지 않는다."""
+    ROWS = (ROW,
+            '- 주문 저장소(백엔드) · 원격=https://example.com/shop, 기준브랜치=main · 서버를 고칠 때   ',
+            '- 테스트 실행(테스트) · `npm test · <경로>` · 코드를 고친 뒤 · 릴리즈 전에는 전체',
+            '- 가이드 · docs/guide.md · 화면 작업 전')
+
+    def template_16(self):
+        repo = os.path.dirname(SKILLS)
+        shown = subprocess.run(['git', '-C', repo, 'show', '9eeec71:skills/war-room/template/PLACES.md'],
+                               capture_output=True, text=True, check=True)
+        return shown.stdout.replace('## 파일·폴더\n\n* 없음', '## 파일·폴더\n\n' + '\n'.join(self.ROWS))
+
+    def raw(self, wr):
+        with open(os.path.join(wr, 'PLACES.md'), 'rb') as f:
+            return f.read()
+
+    def test_template_version_is_17(self):
+        self.assertEqual(TEMPLATE_VERSION, 17)
+
+    def test_14_and_16_upgrades_keep_user_rows_byte_for_byte(self):
+        sources = {14: old_places_template(*self.ROWS), 16: self.template_16()}
+        for version, places in sources.items():
+            for eol in ('\n', '\r\n'):
+                with self.subTest(version=version, eol=repr(eol)):
+                    wr = self.project({'config.json': f'{{"templateVersion": {version}, "roles": {{}}}}\n',
+                                       'PLACES.md': places.replace('\n', eol)})
+                    applied = self.run_script('apply', wr)
+                    self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+                    self.assertNotIn('✗', applied.stdout)
+                    after = self.raw(wr)
+                    for row in self.ROWS:
+                        self.assertEqual(after.count((row + eol).encode('utf-8')), 1, row)
+                    self.assertIn('- 이름(부르는 말) · 위치 · 용도 · 꼭 알 것'.encode('utf-8'), after)
+                    self.assertNotIn('확인한 날'.encode('utf-8'), after.split(b'## ')[0])
+                    self.assertEqual(after.count(b'\r\n'), after.count(b'\n') if eol == '\r\n' else 0)
+
+    def listed(self, rows):
+        places = '## 파일·폴더\n\n' + '\n'.join(rows) + '\n'
+        wr = self.project({'config.json': '{"templateVersion": 16, "roles": {}}\n', 'PLACES.md': places})
+        return self.run_script('check', wr).stdout
+
+    def test_new_format_rows_are_not_listed(self):
+        self.assertNotIn('새 형식으로 고칠 줄', self.listed(self.ROWS[1:]))
+
+    def test_old_format_rows_are_listed_as_optional(self):
+        out = self.listed(self.ROWS)
+        self.assertIn('새 형식으로 고칠 줄 1개 (안 고쳐도 됨', out)
+        self.assertIn(ROW, out)
+
+    def test_rows_of_neither_format_are_listed(self):
+        bad = ('- 옛 저장소 · 깃 저장소 · https://example.com/a · 때 · 2026-01-05', '- 이름만 · 위치')
+        self.assertIn('새 형식으로 고칠 줄 2개', self.listed(bad + self.ROWS[1:]))
+
+
 class StatusHeadUserLinesTest(ScriptCase):
     """STATUS 머리말은 옛 템플릿 문구인 `>` 줄만 새 머리말로 바꾸고 사용자 `>` 줄은 남긴다."""
     CFG = '{"templateVersion": 13, "roles": {}}\n'
@@ -737,7 +792,7 @@ class PlacesUserDividerTest(ScriptCase):
         places = old_places_template(ROW).replace('\n---\n', '\n', 1).rstrip('\n') + '\n\n---\n\n* 우리 팀 메모\n'
         wr = self.project({'config.json': self.CFG, 'PLACES.md': places})
         checked = self.run_script('check', wr)
-        self.assertNotIn(ROW, checked.stdout)
+        self.assertNotIn('남긴 줄', checked.stdout)
         applied = self.run_script('apply', wr)
         self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
         after = self.text(wr, 'PLACES.md')

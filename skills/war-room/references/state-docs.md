@@ -36,7 +36,7 @@ SKILL.md 배정 7번의 세부다. 넣는 기준(0절), 상한·검사·지우�
 | `STATUS.md` | 8KB | 한 줄 400바이트 | `다음 할 일` 10개, `점검할 결정` 7일 넘은 줄 없음 |
 | `DECISIONS.md` (기본·감독) | 8KB | 600바이트 | |
 | `LESSONS.md` (기본·감독) | 4KB | 200바이트 | 30일 넘은 항목 없음 |
-| `PLACES.md` | 12KB | 한 줄 400바이트 | |
+| `PLACES.md` | 12KB | 위치 칸 빼고 200바이트 | 롤 `# 장소` 줄도 같은 줄 상한 |
 | `COMMAND.md` | 8KB | 한 줄 400바이트 | |
 | `commander/` | | | `commander.md`·`DECISIONS.md`·`LESSONS.md`·`TALLY.md`·`roles/`·기존 `archive/` 말고 없음 |
 

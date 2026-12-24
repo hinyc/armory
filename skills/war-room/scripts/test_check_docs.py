@@ -74,7 +74,7 @@ class CleanStateTest(Case):
         rules = '# 장소 목록\n\n* ' + '규칙' * 100 + '\n\n## 줄 형식\n\n```\n- 형식 · ' + 'x' * 500 + '\n```\n\n---\n\n'
         bullets = ''.join(f'- {day(1)} 항목 {i} ' + 'a' * 150 + '\n' for i in range(10))
         self.assert_pass({
-            'PLACES.md': rules + '## 문서 URL\n\n- 가이드 · 문서 · 주소=x · 때 · 2026-01-01\n',
+            'PLACES.md': rules + '## 문서 URL\n\n- 가이드 · x · 때\n',
             'DECISIONS.md': '# 결정\n\n' + bullets,
             'LESSONS.md': '# 교훈\n\n## manager\n\n- 짧은 교훈\n- 없음\n',
         })
@@ -111,7 +111,8 @@ class OverLimitTest(Case):
 
     def test_places_and_board_lines(self):
         row = '- ' + 'a' * 400
-        self.assert_over({'PLACES.md': f'# 장소\n\n## 문서 URL\n\n{row}\n'}, 'war-room/PLACES.md:5 · 한 줄 402바이트')
+        self.assert_over({'PLACES.md': f'# 장소\n\n## 문서 URL\n\n{row}\n'},
+                         'war-room/PLACES.md:5 · 위치 칸 뺀 402바이트(상한 200)')
         self.assert_over({'COMMAND.md': f'## 지시\n\n{row}\n'}, 'war-room/COMMAND.md:3 · 한 줄 402바이트')
 
     def test_extra_commander_files(self):
@@ -125,6 +126,66 @@ class OverLimitTest(Case):
         lines = out.splitlines()
         self.assertEqual(len(lines), 30, out)
         self.assertIn('22건', lines[-1])
+
+
+def place(rest, location=300):
+    """위치 칸을 뺀 바이트가 rest인 새 형식 줄."""
+    head, sep = '- 문서', ' · '
+    return head + sep + 'u' * location + sep + 'a' * (rest - len((head + sep + sep).encode('utf-8')))
+
+
+def old_place(rest, location=300):
+    """위치 칸(3번째)을 뺀 바이트가 rest인 옛 형식 줄."""
+    short = '- n · 문서 ·  · t · 2026-01-01'
+    return f'- n · 문서 · {"u" * location} · t{"a" * (rest - len(short.encode("utf-8")))} · 2026-01-01'
+
+
+class PlaceRowTest(Case):
+    def places(self, *rows):
+        return {'PLACES.md': '# 장소\n\n## 문서 URL\n\n' + '\n'.join(rows) + '\n'}
+
+    def rest(self, row, index):
+        return len(row.encode('utf-8')) - len(row.split(' · ')[index].encode('utf-8'))
+
+    def test_location_is_not_counted_up_to_200(self):
+        for rest in (100, 200):
+            self.assertEqual(self.rest(place(rest), 1), rest)
+            self.assert_pass(self.places(place(rest)))
+
+    def test_rest_over_200_is_flagged(self):
+        self.assert_over(self.places(place(201)), ':5 · 위치 칸 뺀 201바이트(상한 200)')
+
+    def test_old_format_row_excludes_third_cell(self):
+        self.assertEqual(self.rest(old_place(200), 2), 200)
+        r = self.run_check(self.project(self.places(old_place(200))))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assert_over(self.places(old_place(201)), ':5 · 위치 칸 뺀 201바이트(상한 200)')
+
+    def test_separator_inside_backticks_is_not_a_cell(self):
+        self.assert_pass(self.places('- 실행 · `run · ' + 'x' * 500 + '` · 테스트할 때'))
+        r = self.run_check(self.project(self.places('- 실행 · 명령 · `run · ' + 'x' * 500 + '` · 때 · 2026-01-01')))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_old_format_count_is_reported_without_changing_exit_code(self):
+        r = self.run_check(self.project(self.places(old_place(100), old_place(100), place(100))))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.split('\n')[0], '통과')
+        self.assertIn('옛 형식 장소 줄 2개', r.stdout)
+        out = self.assert_over(self.places(old_place(100), place(201)), '201바이트')
+        self.assertIn('옛 형식 장소 줄 1개', out)
+
+    def test_divider_below_rows_does_not_hide_rows_above(self):
+        self.assert_over(self.places(place(201), '', '---', '', '* 메모'), ':5 · 위치 칸 뺀 201바이트')
+
+    def test_role_place_section_rows_are_checked(self):
+        role = f'# 하는 일\n\n- {"b" * 500}\n\n# 장소\n\n{place(201)}\n\n# 프로젝트별 규칙\n\n- {"c" * 500}\n'
+        out = self.assert_over({'roles/api.md': role}, 'war-room/roles/api.md:7 · 위치 칸 뺀 201바이트')
+        self.assertEqual(len(out.splitlines()), 1, out)
+
+    def test_role_old_format_rows_are_counted_but_not_limited(self):
+        r = self.run_check(self.project({'roles/api.md': f'# 장소\n\n{old_place(300)}\n'}))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('옛 형식 장소 줄 1개', r.stdout)
 
 
 class ErrorTest(Case):

@@ -14,8 +14,8 @@ places는 버전과 상관없이 장소 목록만 옮긴다: war-room/PLACES.md�
 (apply는 다른 반영은 그대로 한다).
 war-room/PLACES.md에 남은 옛 머리말·규칙 본문(첫 `---` 앞)은 옛 템플릿 문구인 줄만 지우고 새 템플릿 머리말을 넣는다
 (places_body.py). 모르는 줄은 남겨 보인다. 장소 줄은 그대로 두고 옛 `- 없음`만 `* 없음`으로 바꾼다.
-옛 형식 데이터 줄(위치 칸에 `키=`가 없거나 종류가 새 종류 이름이 아닌 줄)은 고치지 않고 "새 형식으로 고칠 줄"로 보인다
-(고치는 것은 매니저다. 종료 코드에 영향 없음).
+새 형식(`이름 · 위치 · 용도 · 꼭 알 것`, 3~4칸)이 아닌 데이터 줄은 고치지 않고 "새 형식으로 고칠 줄"에 정보로 보인다
+(옛 5칸 줄은 그대로 유효해 안 고쳐도 된다. 종료 코드에 영향 없음).
 프로젝트 templateVersion이 11 미만이고 사용자 롤 파일(manager·evaluator 밖)과 PLACES.md 데이터 줄이 있으면 check·apply가
 "롤로 옮길지 볼 PLACES 줄 n개" 알림 한 줄만 보인다 (어느 줄을 어느 롤 `# 장소`로 옮길지는 스크립트가 판단하지 않는다.
 매니저가 사용자 확인을 받고 옮긴다. references/upgrade.md 3절 4번).
@@ -87,6 +87,12 @@ def read_raw(path):
 def write_raw(path, text):
     with open(path, 'w', encoding='utf-8', newline='') as f:
         f.write(text)
+
+
+def write_keeping_eol(path, text):
+    """LF로 만든 새 내용을 쓴다. 그 파일이 CRLF였으면 CRLF를 유지한다."""
+    crlf = '\r\n' in read_raw(path)
+    write_raw(path, text.replace('\n', '\r\n') if crlf else text)
 
 
 def split_role(text):
@@ -220,8 +226,6 @@ OLD_PLACES_HEAD = (
     '작업 상태를 옮길 때 · 2026-01-05',
     '-->',
 )
-# 새 형식 줄의 종류 이름 (references/places.md `## 줄 형식`·`## 종류별 위치 규격`)
-PLACES_KINDS = ('파일', '폴더', '저장소', '이슈', 'PR', '지라', '지라티켓', '문서', '명령')
 PLACES_NONE = ('- 없음', '* 없음')
 # 롤 파일 `# 장소` 절이 생긴 템플릿 판. 이보다 낮은 프로젝트만 "롤로 옮길지 볼 줄" 알림을 받는다
 PLACES_ROLE_SINCE = 11
@@ -302,11 +306,8 @@ def place_none_old(text):
 
 
 def place_row_old(line):
-    """옛 형식 데이터 줄인가: 칸이 5개 아니거나, 종류가 새 종류 이름이 아니거나, 위치 칸에 `키=` 쌍이 없다."""
-    parts = [p.strip() for p in line[2:].split(' · ')]
-    if len(parts) < 5 or parts[1] not in PLACES_KINDS:
-        return True
-    return not re.search(r'(?:^|, )[A-Za-z가-힣]+=', parts[2])
+    """새 형식(3~4칸)이 아닌 데이터 줄인가. 옛 형식(5칸, 2번째가 옛 종류 이름)은 3~4칸이 아니라 여기 든다."""
+    return len(check_docs.place_cells(line)) not in (3, 4)
 
 
 def place_key(line):
@@ -418,8 +419,8 @@ def places_report(q):
         for line in q['head']['custom']:
             print(f'    {line}')
     if q['legacy']:
-        print(f"  새 형식으로 고칠 줄 {len(q['legacy'])}개 (자동 변환하지 않는다. 매니저가 사용자 확인값으로 "
-              '`PLACES.md` 줄 형식대로 고치고 모르는 필수 키는 `미확인`으로 적는다):')
+        print(f"  새 형식으로 고칠 줄 {len(q['legacy'])}개 (안 고쳐도 됨. 자동 변환하지 않고, 줄을 고칠 때 새 형식 "
+              '`이름 · 위치 · 용도 · 꼭 알 것`으로 쓴다):')
         for line in q['legacy']:
             print(f'    {line}')
 
@@ -432,7 +433,7 @@ def places_apply(wr, q):
     checks = []
     if q['head']:
         rows = [l for _, l in place_rows(read(new))]
-        write(new, q['head']['text'])
+        write_keeping_eol(new, q['head']['text'])
         after = [l.rstrip() for l in read(new).split('\n')]
         kept = [l.rstrip() for l in q['head']['custom']] + rows
         checks.append(('PLACES.md 옛 규칙 본문이 새 머리말로 바뀜 (장소 줄·남긴 줄 그대로)',
@@ -441,7 +442,7 @@ def places_apply(wr, q):
         lines = read(new).split('\n')
         for i in place_none_old(read(new)):
             lines[i] = '* 없음'
-        write(new, '\n'.join(lines))
+        write_keeping_eol(new, '\n'.join(lines))
         checks.append(('PLACES.md 데이터 절의 `- 없음`이 `* 없음`으로 바뀜', not place_none_old(read(new))))
     if q['merge']:
         text = read(new)
@@ -463,7 +464,7 @@ def places_apply(wr, q):
             else:
                 lines.insert(head + 1, '\n' + line)
             text = '\n'.join(lines)
-        write(new, text)
+        write_keeping_eol(new, text)
         merged = {l for _, l in place_rows(read(new))}
         dropped = {n for _, n in q['keep']} | set(q['dup'])
         lost = [l for _, l in place_rows(read(old)) if l not in merged and l not in dropped]
