@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "armory",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "description": "커밋 메시지와 이슈 작성, 진행 대시보드, 프로젝트 문서 관리, 화면설계서 생성에 쓰는 업무용 스킬 모음입니다.",
   "author": { "name": "inyeol Hong" },
   "repository": "https://github.com/hinyc/armory",
