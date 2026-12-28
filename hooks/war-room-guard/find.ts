@@ -110,11 +110,11 @@ export async function readCommandBoard($: EngineInterface, warRoomDir: string): 
 
 /** 감독 세션의 제출 context로 한 번 전달하는 지침. 400바이트 이하로 유지한다. 경로가 문구에 들어가지 않아 폴더가 길어도 크기가 같다. */
 export const commanderText = (_warRoomDir?: string): string =>
-  '감독 세션이다(war-room/COMMAND.md 감독 자리 ID와 같다). 배정 규칙보다 이 지침이 먼저다: 구현은 하 등급도 직접 하지 않고 작업 세션(없으면 sonnet 작업 에이전트)에, 분석·기록·검토는 감독 롤 po·pm·tpm에 맡긴다. war-room/roles/ 롤은 쓰지 않는다. 규칙은 armory:war-room-commander. 서브에이전트면 따르지 않는다.'
+  '감독 세션(war-room/COMMAND.md 감독 자리 ID). 배정 규칙보다 이 지침이 먼저다: 구현은 하 등급도 직접 하지 않고 작업 세션(없으면 표준 작업 에이전트)에, 분석·기록·검토는 감독 롤 po·pm·tpm에 맡긴다. 작업 롤 금지. evaluator는 사용자 명시 요청만. armory:war-room-commander. 서브에이전트면 따르지 않는다.'
 
 /** 감독 세션의 첫 제출 뒤 모든 제출에 붙이는 짧은 알림. 200바이트 이하로 유지한다. 형식은 war-room-commander SKILL.md 5절과 같다. */
 export const commanderReminder = (): string =>
-  '감독 세션이다. 배정 줄은 `→ 감독: <작업 세션|작업 에이전트|po|pm|tpm>에 넘깁니다 (…)`로 쓰고 하 등급도 직접 하지 않는다 (armory:war-room-commander).'
+  '감독 배정은 `→ 감독: <작업 세션|작업 에이전트|po|pm|tpm|evaluator>에 넘깁니다 (…)`로 쓰고 하 등급도 직접 하지 않는다 (armory:war-room-commander).'
 
 // 문서에 적어도 컨텍스트가 커진 매니저가 어기므로 문서가 아니라 매 요청 시스템 프롬프트에 둔다.
 // 매 요청 비용이라 1,900바이트를 넘기지 않는다(테스트).
@@ -123,7 +123,7 @@ export const guardText = (warRoomDir: string): string => {
   const lines = [
     '# war-room',
     `war-room이 켜져 있다 (${warRoomDir}).`,
-    '파일 읽기·계획·다른 스킬보다 먼저 담당 롤을 찾고 배정을 알린다 (예: `→ frontend 롤에 맡깁니다 (로그인 폼 수정, 등급 중)`). 담당 롤이 없으면 알리고 조사는 Explore에, 작업은 sonnet 에이전트(동시 4개까지)에 맡긴다.',
+    '파일 읽기·계획·다른 스킬보다 먼저 담당 롤을 찾고 배정을 알린다 (예: `→ frontend 롤에 맡깁니다 (로그인 폼 수정, 등급 중)`). 담당 롤이 없으면 알리고 조사는 Explore에, 작업은 표준 에이전트(동시 4개까지)에 맡긴다.',
     '감독 세션 지침을 받으면 그 지침을 따른다.',
     'armory:war-room 스킬은 세션에서 한 번만 부른다. 이미 불렀으면 다시 부르지 않고 읽은 지침대로 한다. 대화가 압축돼 스킬 내용이 보이지 않을 때만 다시 부른다.',
     '예외: 코드 설명·상태 조회처럼 답만 하면 되는 질문.',

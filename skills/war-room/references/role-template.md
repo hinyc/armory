@@ -42,7 +42,7 @@ description: 화면 컴포넌트·스타일·라우팅을 맡는다
 scope:
   - src/components/**
   - src/pages/**
-model: sonnet
+model: standard
 skills:
   - screen-spec
 refs:
@@ -98,7 +98,7 @@ refs:
 | `name` | 롤 id. config의 `roles` 키와 같다 | 예 |
 | `description` | 매니저가 배정할 때 보는 한 줄. 무엇을 맡는지 구체적으로 | 예 |
 | `scope` | 담당 경로 glob 목록. 배정과 "범위 밖 수정" 검토에 쓴다 | 아니오 |
-| `model` | `sonnet` `opus` `haiku`. 없으면 메인 세션과 같은 모델 | 아니오 |
+| `model` | `lightweight` · `standard` · `advanced`. 예시 값을 그대로 복사하지 말고 `models.md` 기준으로 맡는 일에 맞춰 고른다. 없으면 환경 기본값 | 아니오 |
 | `skills` | 이 롤이 일할 때 쓰는 스킬 이름 | 아니오 |
 | `refs` | 일하기 전에 읽을 문서 경로. 매번 다시 찾던 참고 자료를 여기에 모은다 | 아니오 |
 

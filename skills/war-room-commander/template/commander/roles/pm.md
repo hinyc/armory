@@ -10,7 +10,7 @@ scope:
   - war-room/roles/*.md  # 예외: `# 장소` 절의 위치 줄만
   - war-room/commander/commander.md  # 예외: `# 프로젝트별 규칙` 절의 교훈 반영·만료 줄 삭제만
   - war-room/commander/roles/*.md  # 예외: 교훈 반영만
-model: haiku
+model: standard
 ---
 
 # 역할

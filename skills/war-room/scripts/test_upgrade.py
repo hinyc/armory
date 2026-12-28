@@ -557,8 +557,99 @@ class Upgrade14To15Test(ScriptCase):
         new_pm = self.text(wr, pm_path)
         self.assertNotIn(old_rule, new_pm)
         self.assertIn('references/records.md', new_pm)
-        self.assertIn('model: haiku', new_pm)
+        self.assertIn('model: standard', new_pm)
         self.assertTrue(new_pm.endswith(project_rules))
+
+
+class ModelTier18Test(ScriptCase):
+    def test_only_old_defaults_change(self):
+        roles = {'roles/evaluator.md': ('haiku', 'advanced'),
+                 'commander/roles/pm.md': ('haiku', 'standard'),
+                 'commander/roles/po.md': ('sonnet', 'advanced'),
+                 'commander/roles/tpm.md': ('sonnet', 'standard')}
+        files = {'config.json': '{"templateVersion": 17, "roles": {}}', 'roles/custom.md': 'model: haiku'}
+        for path, (old, _) in roles.items():
+            files[path] = f'---\nmodel: {old}\n---\n# 프로젝트별 규칙\n- 사용자 규칙\n'
+        tally = 'commander/TALLY.md'
+        with open(os.path.join(SKILLS, 'war-room-commander', 'template', tally), encoding='utf-8') as f:
+            rule = next(line for line in f if line.startswith('> - 제안 기준'))
+        old_rule = rule.replace('po에 롤', 'po(sonnet)에 롤')
+        files[tally] = old_rule + old_rule.rstrip() + ' 사용자 추가\n'
+        wr = self.project(files)
+        check = self.run_script('check', wr)
+        self.assertEqual(check.returncode, 0, check.stderr)
+        for path in files:
+            self.assertEqual(self.text(wr, path), files[path])
+        result = self.run_script('apply', wr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for path, (old, tier) in roles.items():
+            self.assertIn(f'model: {old} → model: {tier}', check.stdout)
+            self.assertIn(f'model: {tier}\n', self.text(wr, path))
+            self.assertTrue(self.text(wr, path).endswith('- 사용자 규칙\n'))
+        self.assertEqual(self.text(wr, 'roles/custom.md'), files['roles/custom.md'])
+        self.assertEqual(self.text(wr, tally), rule + old_rule.rstrip() + ' 사용자 추가\n')
+
+    def test_explicit_model_kept(self):
+        for version, model in ((17, 'custom-model'), (17, 'advanced'), (18, 'haiku')):
+            path = 'commander/roles/pm.md'
+            wr = self.project({'config.json': json.dumps({'templateVersion': version, 'roles': {}}),
+                               path: f'---\nmodel: {model}\n---\n# 프로젝트별 규칙\n'})
+            result = self.run_script('apply', wr)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn(f'model: {model}\n', self.text(wr, path))
+
+
+class ExplicitEvaluator19Test(ScriptCase):
+    def test_template_version_is_19(self):
+        self.assertEqual(TEMPLATE_VERSION, 19)
+
+    def test_commander_17_replaces_blanket_ban_with_requested_evaluator_exception(self):
+        path = 'commander/commander.md'
+        ban = '- `war-room/roles/`의 롤(manager 포함) 쓰기: 감독 세션에서는 쓰지 않는다. 감독 쪽에 매니저는 없다'
+        project = '# 프로젝트별 규칙\n\n- 감독은 검토 결과를 요약한다.\n'
+        old = f'# 하지 않는 일\n\n{ban}\n\n{project}'
+        wr = self.project({'config.json': '{"templateVersion": 17, "roles": {}}', path: old})
+        check = self.run_script('check', wr)
+        self.assertEqual(check.returncode, 0, check.stdout)
+        self.assertNotIn('옮길 사용자 문장', check.stdout)
+        self.assertEqual(self.text(wr, path), old)
+        result = self.run_script('apply', wr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        updated = self.text(wr, path)
+        self.assertNotIn(ban, updated)
+        self.assertTrue(updated.endswith(project))
+        self.assertTrue(any('roles/evaluator.md' in line and '명시적으로 요청' in line
+                            for line in updated.splitlines()))
+
+    def test_replace_18_rules_without_reviving_automatic_checks(self):
+        manager = 'roles/manager.md'
+        evaluator = 'roles/evaluator.md'
+        project = '# 프로젝트별 규칙\n\n- 결과는 한국어로 쓴다.\n'
+        old = {
+            manager: ('---\nname: manager\n---\n# 역할\n'
+                      '요청마다 맡을 곳을 정하고, 결과를 확인하고, 상태를 정리한다. 메인 세션에서 하며 서브에이전트로 띄우지 않는다.\n'),
+            evaluator: ('---\nname: evaluator\nmodel: standard\n---\n# 띄우는 때\n'
+                        '- (a) 기능 점검이 실패해 2번째 시도로 들어갈 때 (자동이든 사용자가 골랐든)\n'
+                        '- (b) 구현 보고의 `모호했던 것`이 요청을 둘 이상으로 읽은 것이고, 되돌리기 어려워 매니저가 고를 수 없을 때만 '
+                        '(되돌릴 수 있으면 매니저가 고르고 `정한 것:`으로 알린다. 범위 밖 수정은 조건이 아니다)\n'
+                        '- (d) 사용자가 "의도 확인해줘" 또는 "중간 점검해줘"라고 할 때\n'),
+        }
+        cfg = {'templateVersion': 18, 'roles': {'manager': True, 'evaluator': True}}
+        wr = self.project({'config.json': json.dumps(cfg), **{path: text + project for path, text in old.items()}})
+        check = self.run_script('check', wr)
+        self.assertEqual(check.returncode, 0, check.stdout)
+        self.assertNotIn('옮길 사용자 문장', check.stdout)
+        self.assertIn('명시적으로 요청할 때만 중간 점검', check.stdout)
+        for path, text in old.items():
+            self.assertEqual(self.text(wr, path), text + project)
+        result = self.run_script('apply', wr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for path in old:
+            with open(os.path.join(SKILLS, 'war-room', 'template', path), encoding='utf-8') as f:
+                upper = f.read().split('\n# 프로젝트별 규칙\n')[0].replace('model: advanced', 'model: standard')
+            self.assertEqual(self.text(wr, path), upper + '\n' + project)
+        self.assertNotIn('기능 점검이 실패해 2번째 시도로', self.text(wr, evaluator))
+        self.assertEqual(self.run_script('check', wr).returncode, 1)
 
 
 class PlacesMergeTest(ScriptCase):
@@ -724,9 +815,6 @@ class PlacesFormat17Test(ScriptCase):
     def raw(self, wr):
         with open(os.path.join(wr, 'PLACES.md'), 'rb') as f:
             return f.read()
-
-    def test_template_version_is_17(self):
-        self.assertEqual(TEMPLATE_VERSION, 17)
 
     def test_14_and_16_upgrades_keep_user_rows_byte_for_byte(self):
         sources = {14: old_places_template(*self.ROWS), 16: self.template_16()}

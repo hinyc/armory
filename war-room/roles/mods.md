@@ -5,7 +5,7 @@ scope:
   - hooks/**
   - types/**
   - skills/question-band/**
-model: sonnet
+model: standard
 skills:
   - plugin-authoring
 ---

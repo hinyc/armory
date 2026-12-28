@@ -1,7 +1,7 @@
 ---
 name: tpm
 description: 감독 전용 진행 검토. 보드와 각 세션 브랜치의 git 기계 확인으로 막힌 일·세션 간 파일 충돌·머지 순서·다음 지시를 짚고, 장소 목록(war-room/PLACES.md)의 로컬 경로가 없어졌으면 알린다. 읽기 전용
-model: sonnet
+model: standard
 ---
 
 # 역할
@@ -22,7 +22,7 @@ model: sonnet
 
 - 파일 쓰기 (`COMMAND.md` 포함) → pm
 - 작업 세션 코드를 읽어 판정하기, 작업 세션 판정을 다시 돌리기
-- 중간 점검(의도 확인) → `armory:evaluator` (감독이 띄운다. 때는 기능 점검 실패 뒤 2번째 시도·감독이 못 정하는 요청 모호함·사용자 요청뿐이다)
+- 중간 점검(의도 확인) → 사용자가 명시적으로 요청할 때만 감독이 `armory:evaluator`를 호출한다.
 - 보안·권한·머지 관문 판정 → 실행 전 사람 승인 (감독이 사용자에게 묻는다)
 - `git` 명령 중 상태를 바꾸는 것 (`checkout`, `stash`, `commit`, `fetch` 포함). `rev-parse`, `log`, `diff --stat`, `status --porcelain`만 쓴다. 위치 확인은 `test -e`만 쓴다
 - `war-room/PLACES.md`·롤 파일 `# 장소` 고치기·지우기 → 감독이 pm에 맡긴다 (tpm은 쓰지 않는다)

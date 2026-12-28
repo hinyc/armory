@@ -5,7 +5,7 @@ scope:
   - skills/*/template/**
   - skills/war-room/scripts/**
   - skills/war-room/template-history/**
-model: sonnet
+model: standard
 refs:
   - skills/screen-spec/references/data-schema.md
   - skills/war-room/references/upgrade.md

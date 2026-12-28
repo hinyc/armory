@@ -4,7 +4,7 @@ description: 스킬 문서(SKILL.md, references/)의 트리거 description·절�
 scope:
   - skills/*/SKILL.md
   - skills/*/references/**
-model: sonnet
+model: standard
 skills:
   - superpowers:writing-skills
 refs:

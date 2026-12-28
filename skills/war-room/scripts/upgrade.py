@@ -22,6 +22,7 @@ war-room/PLACES.md에 남은 옛 머리말·규칙 본문(첫 `---` 앞)은 옛 
 war-room의 DECISIONS.md·LESSONS.md, commander의 DECISIONS.md·LESSONS.md·TALLY.md는 3행(머리말)이 옛 템플릿 문구
 (template-history/head-*.txt)와 글자 그대로 같으면 새 템플릿 3행으로 그 줄만 바꾼다. 이미 새 문구면 그대로 두고, 다르면
 (사용자가 고침) "그대로 둠"으로 보이고, 파일이 없으면 건너뛴다. 항목은 건드리지 않는다.
+18판 미만에서는 TALLY.md의 옛 제안 기준과 evaluator·pm·po·tpm의 옛 기본 model 줄도 바꾼다.
 STATUS.md 머리말은 옛 템플릿 문구(template-history/head-status.txt)인 `>` 줄만 새 머리말로 바꾸고, 사용자 `>` 줄은 남긴다.
 apply 끝에 check_docs.py 결과(상한 초과)를 보인다. 종료 코드에는 넣지 않고 항목을 지우지 않는다.
 config.json의 maxAttempts가 옛 기본값(4판 미만 3, 14판 미만 1)과 같으면 새 기본값으로 옮기고 반영 요약에 보인다 (다른 값은 사용자 값이다).
@@ -48,6 +49,10 @@ TEMPLATE = os.path.join(SKILL, 'template')
 HISTORY = os.path.join(SKILL, 'template-history')
 MARK = '# 프로젝트별 규칙'
 ROLES = ('manager', 'evaluator')
+OLD_MODELS = {'evaluator': 'haiku', 'pm': 'haiku', 'po': 'sonnet', 'tpm': 'sonnet'}
+TALLY = os.path.join('commander', 'TALLY.md')
+OLD_TALLY_RULE = ('> - 제안 기준: 맡은 롤이 `없음`인 줄이 3회에 이르면 (`war-room` 스킬 `references/role-split.md`의 "자주" 기준과 같다) '
+                  '감독이 po(sonnet)에 롤 제안을 맡기고, 그 결과를 사용자에게 전한다. 롤은 사용자 승인 뒤 작업 세션이 그 절차로 만든다.')
 # 15판까지 manager.md `# 프로젝트별 규칙` 절에 들어 있던 예시 (빈 줄 제외, 마지막 줄은 판마다 다름).
 # 절이 이 중 하나와 같으면 사용자가 채운 적이 없는 것이라 새 템플릿의 절로 바꾼다.
 OLD_MANAGER_RULES = tuple(
@@ -145,7 +150,11 @@ def dropped_note(keys):
     return f", 머리말 줄 {len(keys)}개 버림({', '.join(keys)})" if keys else ''
 
 
-def set_model(text, model_line):
+def role_template(plan, role, text, previous):
+    model_line = frontmatter_model(previous)
+    if plan['pv'] < 18 and role in OLD_MODELS and model_line == 'model: ' + OLD_MODELS[role]:
+        plan['notes'].append(f'{role}: {model_line} → {frontmatter_model(text)} (옛 기본값 이전)')
+        return text
     m = re.match(r'^---\n(.*?)\n---', text, re.S)
     if not m or model_line is None:
         return text
@@ -573,7 +582,7 @@ def plan(wr):
         hist_path = os.path.join(HISTORY, f'{role}.txt')
         history = set(read(hist_path).split('\n')) if os.path.exists(hist_path) else set()
         old = 0
-        # frontmatter는 템플릿 몫이다 (evaluator의 model 값은 apply에서 따로 지킨다)
+        # evaluator의 model 값은 옛 기본값만 새 템플릿 값으로 바꾼다.
         body = re.sub(r'^---\n.*?\n---\n?', '', parts[0], count=1, flags=re.S)
         for line in body.split('\n'):
             s = counted(line)
@@ -583,10 +592,13 @@ def plan(wr):
                 old += 1
             else:
                 p['moves'].append((role, s))
-        target = set_model(tparts[0], frontmatter_model(parts[0])) if role == 'evaluator' else tparts[0]
-        p['roles'][role] = {'changed': parts[0].strip() != target.strip(), 'old': old,
+        target = role_template(p, role, tparts[0], parts[0]) if role == 'evaluator' else tparts[0]
+        p['roles'][role] = {'target': target, 'changed': parts[0].strip() != target.strip(), 'old': old,
                             'example': example_only(role, parts[1]),
                             'fm': dropped_frontmatter(parts[0], tparts[0], history, role == 'evaluator')}
+
+    if p['pv'] < 19 and p['roles'].get('evaluator'):
+        p['notes'].append('roles/evaluator.md: 19판부터 사용자가 명시적으로 요청할 때만 중간 점검')
 
     p['commander'] = {}
     if os.path.isdir(os.path.join(wr, 'commander')):
@@ -612,9 +624,8 @@ def plan(wr):
                     old += 1
                 else:
                     p['moves'].append((rel, sl))
-            # frontmatter의 model 값은 프로젝트 것을 지킨다 (evaluator와 같다)
-            target = set_model(tupper, frontmatter_model(upper))
-            p['commander'][rel] = {'changed': upper.strip() != target.strip(), 'old': old,
+            target = role_template(p, name, tupper, upper)
+            p['commander'][rel] = {'target': target, 'changed': upper.strip() != target.strip(), 'old': old,
                                    'fm': dropped_frontmatter(upper, tupper, history, True)}
 
     st = read(os.path.join(wr, 'STATUS.md')) if os.path.exists(os.path.join(wr, 'STATUS.md')) else ''
@@ -631,6 +642,10 @@ def plan(wr):
     p['places'] = places_plan(wr)
     p['places_role'] = places_role_hint(wr, p['pv'])
     p['decisions'] = decisions_plan(wr)
+    tally = os.path.join(wr, TALLY)
+    p['tally_rule'] = p['pv'] < 18 and os.path.isfile(tally) and OLD_TALLY_RULE in read(tally).splitlines()
+    if p['tally_rule']:
+        p['notes'].append(f'{TALLY}: 옛 제안 기준에서 po의 모델 이름 삭제')
     p['archive'] = os.path.isdir(os.path.join(wr, ARCHIVE))
     return p
 
@@ -653,6 +668,8 @@ def report(p):
             n = sum(1 for m in p['moves'] if m[0] == rel)
             state = '템플릿 부분 교체' if r['changed'] else '템플릿 부분 같음'
             print(f"{rel}: {state}, 옛 템플릿 문장 {r['old']}줄 버림, 사용자 문장 {n}줄 옮김{dropped_note(r['fm'])}")
+    for note in p['notes']:
+        print(note)
     print('config.json: ' + (('키 추가 ' + ', '.join(p['config_add'])) if p['config_add'] else '추가할 키 없음')
           + (', templateVersion 갱신' if p['pv'] != p['tv'] else ''))
     if p['attempts_reset']:
@@ -699,11 +716,10 @@ def apply(wr, p, drop):
             continue
         path = os.path.join(wr, 'roles', f'{role}.md')
         text = read(path)
-        upper, proj = split_role(text)
-        tupper, tproj = split_role(read(os.path.join(TEMPLATE, 'roles', f'{role}.md')))
+        _, proj = split_role(text)
         if r['example']:
-            proj = tproj
-        new_upper = set_model(tupper, frontmatter_model(text)) if role == 'evaluator' else tupper
+            _, proj = split_role(read(os.path.join(TEMPLATE, 'roles', f'{role}.md')))
+        new_upper = r['target']
         moved = [s for rl, s in keep if rl == role]
         new_proj = proj.rstrip('\n')
         if moved:
@@ -719,12 +735,11 @@ def apply(wr, p, drop):
         text = read(path)
         parts = split_role(text)
         proj = parts[1] if parts else MARK
-        tupper, _ = split_role(read(os.path.join(COMMANDER_TEMPLATE, *rel.split(os.sep)[1:])))
         moved = [sl for rl, sl in keep if rl == rel]
         new_proj = proj.rstrip('\n')
         if moved:
             new_proj += '\n' + '\n'.join('- (템플릿 반영 때 옮김) ' + re.sub(r'^[-*]\s+', '', sl) for sl in moved)
-        new_upper = set_model(tupper, frontmatter_model(text))
+        new_upper = r['target']
         write(path, new_upper + '\n' + new_proj + '\n')
         after = split_role(read(path))[1]
         checks.append((f'{rel} 프로젝트별 규칙 보존', after.startswith(proj.rstrip('\n'))))
@@ -772,6 +787,13 @@ def apply(wr, p, drop):
 
     checks += places_apply(wr, p['places'])
     checks += decisions_apply(wr, p['decisions'])
+    if p['tally_rule']:
+        path = os.path.join(wr, TALLY)
+        lines = read_raw(path).split('\n')
+        for i, line in enumerate(lines):
+            if line.rstrip('\r') == OLD_TALLY_RULE:
+                lines[i] = line.replace('po(sonnet)', 'po')
+        write_raw(path, '\n'.join(lines))
 
     print(f"반영함: 템플릿 {p['pv']} → {p['tv']}, 사용자 문장 {len(keep)}줄 옮김, {len(p['moves']) - len(keep)}줄 버림")
     for name, ok in checks:

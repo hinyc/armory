@@ -7,7 +7,7 @@ scope:
   - plugin.json
   - README.md
   - LICENSE
-model: haiku
+model: standard
 refs:
   - skills/war-room/references/release.md
 ---

@@ -317,7 +317,7 @@ test('commanderText: 400바이트 이하, 작업 세션·작업 에이전트·�
   const t = commanderText(longDir)
   expect(bytes(t)).toBeLessThanOrEqual(400)
   expect(t).toBe(commanderText(DIR))
-  for (const part of ['작업 세션', '작업 에이전트', 'sonnet', '하 등급도 직접 하지 않고', 'po·pm·tpm', 'war-room/COMMAND.md']) expect(t).toContain(part)
+  for (const part of ['작업 세션', '작업 에이전트', '표준', '하 등급도 직접 하지 않고', 'po·pm·tpm', 'war-room/COMMAND.md']) expect(t).toContain(part)
 })
 
 test('reminder 문구와 크기, guardText의 감독 우선 구절', () => {
@@ -325,11 +325,11 @@ test('reminder 문구와 크기, guardText의 감독 우선 구절', () => {
   expect(bytes(commanderText(DIR))).toBeLessThanOrEqual(400)
   expect(bytes(guardText(DIR))).toBeLessThanOrEqual(1900)
   expect(commanderReminder()).toContain('하 등급도 직접 하지 않는다')
-  expect(commanderReminder()).toContain('→ 감독: <작업 세션|작업 에이전트|po|pm|tpm>에 넘깁니다 (…)')
+  expect(commanderReminder()).toContain('→ 감독: <작업 세션|작업 에이전트|po|pm|tpm|evaluator>에 넘깁니다 (…)')
   const g = guardText(DIR)
-  expect(g).toContain('sonnet')
+  expect(g).toContain('표준')
   expect(g).toContain('4개')
   expect(g).toContain('감독 세션 지침을 받으면 그 지침을 따른다.')
   expect(g).not.toContain('하 등급 일만 매니저가 직접')
-  expect(g.indexOf('sonnet')).toBeLessThan(g.indexOf('감독 세션 지침을 받으면'))
+  expect(g.indexOf('표준')).toBeLessThan(g.indexOf('감독 세션 지침을 받으면'))
 })

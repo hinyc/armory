@@ -40,7 +40,7 @@ description: Use when you have 2 or more questions for the user, or the user say
 
 ## 2-A. 아티팩트 방식
 
-**보드 생성·올리기는 `model: sonnet` 에이전트에 맡긴다.** 보드를 처음 만들거나 다시 올리는 1번(`publish_files`·`declare_capabilities`)은 메인이 직접 하지 않고 Agent 도구로 `model: sonnet` 에이전트를 띄워 맡긴다 (서브에이전트로 실행 중이면 그대로 직접 한다). 질문 넣기·답 읽기·정리는 메인이 해도 된다.
+**보드 생성·올리기는 표준 등급 에이전트에 맡긴다.** 보드를 처음 만들거나 다시 올리는 1번(`publish_files`·`declare_capabilities`)은 메인이 직접 하지 않고 war-room 스킬의 `references/models.md`에 따라 Agent 도구로 표준 등급 에이전트를 띄워 맡긴다 (서브에이전트로 실행 중이면 그대로 직접 한다). 질문 넣기·답 읽기·정리는 메인이 해도 된다.
 
 1. **보드 찾기**: 설정의 slug → 없으면 `list_artifacts`(query `"질문 보드"`). 그래도 없으면 새로 만든다:
    - `guide`(intent other) 호출 → 이 스킬의 `template/artifact/index.html`을 스크래치 폴더에 복사 → `publish_files`(title `질문 보드`, icon `chat`) → `declare_capabilities`로 `{"db":{}}` 선언 → 설정 파일에 slug·url 기록.
